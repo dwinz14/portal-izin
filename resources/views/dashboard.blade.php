@@ -129,7 +129,7 @@
         <!-- Right Column: Pending Approvals and Activity -->
         <div class="space-y-6">
             <!-- Pending Leave Applications -->
-            <x-stepper-progress :pendingLeaves="$pendingLeaves" />
+            <x-stepper-progress :pendingLeaves="$pendingLeaves" :delegations="$delegations" />
 
             <!-- Summary Info Cards -->
             @if (auth()->user()->role !== 'super_admin')

@@ -23,6 +23,7 @@ use App\Exceptions\LeaveRuleViolation;
 use App\Services\LeaveBalanceService;
 use App\Services\LeaveRulesService;
 use App\Services\PenggantiEligibilityService;
+use App\Services\ApprovalAuthority;
 
 class LeaveController extends Controller
 {
@@ -88,6 +89,9 @@ class LeaveController extends Controller
             }
         }
 
+        // Atasan yang sedang mendelegasikan approval: ditampilkan di pilihan agar jelas bagi pemohon
+        $delegations = app(ApprovalAuthority::class)->activeDelegationsForMany($atasanList->pluck('id'));
+
         // Get available leave types for the user
         $leaveTypes = LeaveType::where('is_active', true)
             ->when($user->gender, function ($query) use ($user) {
@@ -116,7 +120,7 @@ class LeaveController extends Controller
 
         $usesBusinessCalendar = $user->workSchedule()->usesBusinessCalendar();
 
-        return view('leaves.create', compact('penggantiList', 'showReplacement', 'replacementOptional', 'atasanList', 'requiresAtasan', 'leaveTypes', 'userLeaveBalances', 'user', 'holidayMap', 'usesBusinessCalendar'));
+        return view('leaves.create', compact('penggantiList', 'showReplacement', 'replacementOptional', 'atasanList', 'requiresAtasan', 'leaveTypes', 'userLeaveBalances', 'user', 'holidayMap', 'usesBusinessCalendar', 'delegations'));
     }
 
     public function store(StoreLeaveRequest $request)
@@ -363,7 +367,7 @@ class LeaveController extends Controller
 
         // Update history status for the approver
         ApprovalHistory::where('leave_id', $leave->id)
-            ->where('approved_by', $approval->approver_id)
+            ->where('step', $approval->step)
             ->where('status', 'revision_requested')
             ->update(['status' => 'revision_accepted']);
 
@@ -431,7 +435,7 @@ class LeaveController extends Controller
 
         // Update history status for the approver
         ApprovalHistory::where('leave_id', $leave->id)
-            ->where('approved_by', $approval->approver_id)
+            ->where('step', $approval->step)
             ->where('status', 'revision_requested')
             ->update(['status' => 'revision_rejected']);
 

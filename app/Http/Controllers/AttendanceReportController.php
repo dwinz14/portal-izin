@@ -32,6 +32,7 @@ class AttendanceReportController extends Controller
             'user.position',
             'user.office',
             'approver' => fn($q) => $q->withTrashed(),
+            'actedBy',
         ])
             ->when($filters['status'] ?? null,      fn($q, $v) => $q->where('status', $v))
             ->when($filters['type'] ?? null,        fn($q, $v) => $q->where('type', $v))

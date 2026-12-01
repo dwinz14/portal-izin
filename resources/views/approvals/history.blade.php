@@ -50,6 +50,15 @@
                             <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">
                                 {{ $history->activity_description }}
                             </p>
+                            @if ($history->isDelegated())
+                                <p class="mt-0.5 text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">
+                                    @if ((int) $history->approved_by === (int) Auth::id())
+                                        Atas nama {{ ucwords($history->onBehalfOf?->name ?? '-') }} (delegasi)
+                                    @else
+                                        Diproses oleh {{ ucwords($history->approver?->name ?? '-') }} (delegasi)
+                                    @endif
+                                </p>
+                            @endif
                             <div class="flex items-center mt-1 space-x-2">
                                 <span
                                     class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{ $history->role_badge_color }}">
@@ -338,6 +347,18 @@
                                                             class="capitalize font-semibold">{{ $approval->status }}</span>
                                                     @endif
                                                 </p>
+                                                @php
+                                                    $delegatedStep = $history->leave->approvalHistories->first(
+                                                        fn($h) => (int) $h->step === (int) $approval->step,
+                                                    );
+                                                @endphp
+                                                @if ($delegatedStep)
+                                                    <p class="text-[11px] text-indigo-600 dark:text-indigo-300">
+                                                        Diproses oleh
+                                                        {{ ucwords($delegatedStep->approver?->name ?? '-') }}
+                                                        a.n. {{ ucwords($delegatedStep->onBehalfOf?->name ?? '-') }}
+                                                    </p>
+                                                @endif
                                             </div>
                                         </div>
                                     @endforeach

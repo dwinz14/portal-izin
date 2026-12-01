@@ -24,6 +24,7 @@ use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\UserActivityController;
 use App\Http\Controllers\LeaveReplacementController;
 use App\Http\Controllers\LeaveMonitoringController;
+use App\Http\Controllers\ApprovalDelegationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -80,6 +81,13 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/{attendanceRequest}/approve', [AttendanceApprovalController::class, 'approve'])->name('approve');
         Route::patch('/{attendanceRequest}/reject', [AttendanceApprovalController::class, 'reject'])->name('reject');
         Route::delete('/{attendanceRequest}', [AttendanceManagementController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::prefix('delegasi')->name('delegation.')->group(function () {
+        Route::get('/', [ApprovalDelegationController::class, 'index'])->name('index');
+        Route::get('/buat', [ApprovalDelegationController::class, 'create'])->name('create');
+        Route::post('/', [ApprovalDelegationController::class, 'store'])->name('store');
+        Route::patch('/{delegation}/cabut', [ApprovalDelegationController::class, 'revoke'])->name('revoke');
     });
 
     // Routes untuk notifikasi

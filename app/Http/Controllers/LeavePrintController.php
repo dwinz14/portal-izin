@@ -40,8 +40,9 @@ class LeavePrintController extends Controller
             'user.office:id,nama_kantor',
             'leaveType:id,name',
             'pengganti:id,name',
-            'approvals.approver:id,name,role',
-            'approvalHistories.approver:id,name,role',
+            'approvals.approver' => fn($q) => $q->withTrashed()->select('id', 'name', 'role'),
+            'approvalHistories.approver' => fn($q) => $q->withTrashed()->select('id', 'name', 'role'),
+            'approvalHistories.onBehalfOf:id,name',
         ]);
 
         // Gunakan data yang sudah di-load, tidak perlu query ulang

@@ -358,11 +358,21 @@
                                             <x-select-dropdown name="atasan_id" label="" :options="$atasanList->map(
                                                 fn($u) => [
                                                     'id' => $u->id,
-                                                    'name' => strtoupper($u->name . ' (' . $u->role . ')'),
+                                                    'name' =>
+                                                        strtoupper($u->name . ' (' . $u->role . ')') .
+                                                        ($delegations->has($u->id)
+                                                            ? ' — ' . strtoupper($delegations[$u->id]->approverNote())
+                                                            : ''),
                                                 ],
                                             )"
                                                 :selected="old('atasan_id')" placeholder="-- Cari & Pilih Atasan --"
                                                 searchable="true" />
+                                            @if ($delegations->isNotEmpty())
+                                                <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                                                    Atasan bertanda "delegasi" diwakili oleh penerima delegasinya selama
+                                                    periode tersebut.
+                                                </p>
+                                            @endif
                                         </div>
                                     @endif
 

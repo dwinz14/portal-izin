@@ -32,7 +32,7 @@ class RekapKehadiranExport implements
 
     // Kolom terakhir — sesuaikan jika jumlah kolom berubah
     // A-O = 15 kolom
-    protected string $lastCol = 'O';
+    protected string $lastCol = 'P';
 
     public function __construct(array $filters = [])
     {
@@ -52,6 +52,7 @@ class RekapKehadiranExport implements
                 'user.position',
                 'user.office',
                 'approver' => fn($aq) => $aq->withTrashed(),
+                'actedBy',
             ]);
 
         if (! empty($this->filters['date_from'])) {
@@ -96,6 +97,7 @@ class RekapKehadiranExport implements
             'Status',           // M
             'Tanggal Aksi',     // N
             'Catatan',          // O — update lastCol jika ini ditambahkan
+            'Diproses Oleh (Delegasi)', // P
         ];
     }
 
@@ -159,6 +161,9 @@ class RekapKehadiranExport implements
                 ? $approvedOrRejectedAt->format('d/m/Y H:i')
                 : '-',                                                   // N — Tanggal Aksi
             $row->approval_note ?? $row->rejection_reason ?? '-',        // O — Catatan
+            $row->isDelegated()
+                ? ucwords(strtolower($row->actedBy->name ?? '-')) . ' a.n. ' . ucwords(strtolower($row->approver->name ?? '-'))
+                : '-',                                                       // P — Diproses Oleh (Delegasi)
         ];
     }
 

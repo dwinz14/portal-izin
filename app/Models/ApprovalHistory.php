@@ -13,6 +13,8 @@ class ApprovalHistory extends Model
         'step',
         'status',
         'catatan',
+        'on_behalf_of_id',
+        'delegation_id',
     ];
 
     public function leave()
@@ -23,6 +25,22 @@ class ApprovalHistory extends Model
     public function approver()
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    /** Atasan yang diwakili. withTrashed: riwayat tetap utuh walau atasan sudah dihapus. */
+    public function onBehalfOf()
+    {
+        return $this->belongsTo(User::class, 'on_behalf_of_id')->withTrashed();
+    }
+
+    public function delegation()
+    {
+        return $this->belongsTo(ApprovalDelegation::class, 'delegation_id');
+    }
+
+    public function isDelegated(): bool
+    {
+        return $this->delegation_id !== null;
     }
 
     // Helper untuk mendapatkan label status yang lebih readable

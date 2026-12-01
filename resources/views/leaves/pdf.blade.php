@@ -222,7 +222,19 @@
             <tr>
                 <td class="tbl-key">Atasan Langsung</td>
                 <td class="tbl-val">
+                    @php
+                        $finalStep = optional($leave->finalApproval())->step;
+                        $delegatedFinal = $histories->first(
+                            fn($h) => $h->isDelegated() && (int) $h->step === (int) $finalStep,
+                        );
+                    @endphp
                     {{ strtoupper(optional($leave->atasan())->name ?? '-') }}
+                    @if ($delegatedFinal)
+                        <br>
+                        <span style="font-size: 10px;">
+                            Diproses oleh {{ ucwords(optional($delegatedFinal->approver)->name ?? '—') }} (delegasi)
+                        </span>
+                    @endif
                 </td>
             </tr>
         </table>
@@ -253,7 +265,15 @@
                     @forelse ($histories as $h)
                         <tr>
                             <td style="text-align:center;">{{ $i++ }}</td>
-                            <td>{{ ucwords(optional($h->approver)->name ?? '—') }}</td>
+                            <td>
+                                {{ ucwords(optional($h->approver)->name ?? '—') }}
+                                @if ($h->isDelegated())
+                                    <br>
+                                    <span style="font-size: 9px;">
+                                        a.n. {{ ucwords(optional($h->onBehalfOf)->name ?? '—') }} (delegasi)
+                                    </span>
+                                @endif
+                            </td>
                             <td style="text-align:center;">
                                 {{ $statusLabels[$h->status] ?? strtoupper($h->status) }}
                             </td>

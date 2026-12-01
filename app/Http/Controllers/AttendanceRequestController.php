@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Services\ActivityLogger;
 use App\Services\ImageCompressionService;
+use App\Services\ApprovalAuthority;
 
 class AttendanceRequestController extends Controller
 {
@@ -19,7 +20,7 @@ class AttendanceRequestController extends Controller
 
     public function index()
     {
-        $attendanceRequests = AttendanceRequest::with('approver')
+        $attendanceRequests = AttendanceRequest::with(['approver', 'actedBy'])
             ->where('user_id', Auth::id())
             ->latest()
             ->paginate(10);
@@ -32,8 +33,9 @@ class AttendanceRequestController extends Controller
         $user = Auth::user();
         $approverList = $this->getApproverList($user);
         $typeLabels = AttendanceRequest::typeLabels();
+        $delegations = app(ApprovalAuthority::class)->activeDelegationsForMany($approverList->pluck('id'));
 
-        return view('attendance-requests.create', compact('approverList', 'typeLabels'));
+        return view('attendance-requests.create', compact('approverList', 'typeLabels', 'delegations'));
     }
 
     public function store(StoreAttendanceRequest $request)

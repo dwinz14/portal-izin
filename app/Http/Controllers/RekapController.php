@@ -63,6 +63,8 @@ class RekapController extends Controller
                 'leaveType:id,name',
                 'pengganti' => fn($q) => $q->withTrashed()->select('id', 'name'),
                 'approvals.approver' => fn($q) => $q->withTrashed()->select('id', 'name'),
+                'approvalHistories' => fn($q) => $q->whereNotNull('delegation_id')
+                    ->with(['approver' => fn($a) => $a->withTrashed()->select('id', 'name')]),
             ]);
 
         // Apply filters

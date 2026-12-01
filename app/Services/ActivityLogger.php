@@ -154,6 +154,8 @@ class ActivityLogger
             'approval.pengganti_changed'   => ['category' => 'approval',   'color' => 'amber'],
             'approval.attendance_approved' => ['category' => 'approval',   'color' => 'green'],
             'approval.attendance_rejected' => ['category' => 'approval',   'color' => 'red'],
+            'delegation.created' => ['category' => 'approval', 'color' => 'indigo'],
+            'delegation.revoked' => ['category' => 'approval', 'color' => 'amber'],
             'attendance.submitted'         => ['category' => 'attendance', 'color' => 'purple'],
             'attendance.cancelled'         => ['category' => 'attendance', 'color' => 'red'],
             'attendance.deleted_by_approver' => ['category' => 'attendance', 'color' => 'red'],

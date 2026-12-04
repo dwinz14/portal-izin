@@ -6,6 +6,8 @@ use App\Models\ApprovalDelegation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Notifications\DelegationAssigned;
+use App\Notifications\DelegationRevoked;
 
 class ApprovalDelegationService
 {
@@ -23,7 +25,7 @@ class ApprovalDelegationService
     {
         abort_unless($this->authority->canDelegate($delegator), 403);
 
-        return DB::transaction(function () use ($delegator, $data) {
+        $delegation = DB::transaction(function () use ($delegator, $data) {
             // Kunci baris atasan: dua pembuatan bersamaan tidak boleh lolos cek tumpang tindih
             User::query()->whereKey($delegator->id)->lockForUpdate()->first();
 
@@ -74,12 +76,18 @@ class ApprovalDelegationService
 
             return $delegation;
         });
+
+        $this->notifySafely($delegation->delegate_id, DelegationAssigned::fromDelegation($delegation));
+
+        return $delegation;
     }
 
     /** Idempoten: delegasi yang sudah dicabut dibiarkan apa adanya. */
     public function revoke(ApprovalDelegation $delegation, User $actor): ApprovalDelegation
     {
-        return DB::transaction(function () use ($delegation, $actor) {
+        $revokedNow = false;
+
+        $locked = DB::transaction(function () use ($delegation, $actor, &$revokedNow) {
             $locked = ApprovalDelegation::query()->lockForUpdate()->findOrFail($delegation->id);
 
             if ($locked->revoked_at !== null) {
@@ -87,6 +95,7 @@ class ApprovalDelegationService
             }
 
             $locked->update(['revoked_at' => now()]);
+            $revokedNow = true;
 
             $delegate = User::withTrashed()->find($locked->delegate_id);
 
@@ -95,14 +104,31 @@ class ApprovalDelegationService
                 'Mencabut delegasi approval kepada ' . ucwords($delegate?->name ?? '-'),
                 $locked,
                 [
-                    'penerima' => $delegate?->name,
-                    'mulai'    => $locked->start_date->toDateString(),
-                    'selesai'  => $locked->end_date->toDateString(),
+                    'penerima'     => $delegate?->name,
+                    'mulai'        => $locked->start_date->toDateString(),
+                    'selesai'      => $locked->end_date->toDateString(),
                     'dicabut_oleh' => $actor->name,
                 ]
             );
 
             return $locked;
         });
+
+        if ($revokedNow) {
+            $this->notifySafely($locked->delegate_id, DelegationRevoked::fromDelegation($locked));
+        }
+
+        return $locked;
+    }
+
+    /** Notifikasi hanyalah efek samping: kegagalannya dilaporkan, tidak menggagalkan aksi bisnis. */
+    private function notifySafely(int $userId, $notification): void
+    {
+        try {
+            // User yang sudah dihapus tidak perlu diberi tahu (find mengabaikan soft delete)
+            User::find($userId)?->notify($notification);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }

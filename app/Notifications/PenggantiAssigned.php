@@ -36,7 +36,7 @@ class PenggantiAssigned extends Notification implements ShouldQueue
         return [
             'type'    => 'pengganti_assigned',
             'title'   => 'Ditunjuk Sebagai Pengganti',
-            'message' => "Anda ditunjuk sebagai pengganti untuk cuti {$this->leave->user->name} "
+            'message' => "Anda ditunjuk sebagai pengganti untuk izin/cuti {$this->leave->user->name} "
                 . "oleh {$this->atasanName}.",
             'data'    => ['leave_id' => $this->leave->id],
         ];

@@ -24,6 +24,7 @@ use App\Services\LeaveBalanceService;
 use App\Services\LeaveRulesService;
 use App\Services\PenggantiEligibilityService;
 use App\Services\ApprovalAuthority;
+use App\Services\ApproverNotifier;
 
 class LeaveController extends Controller
 {
@@ -248,7 +249,17 @@ class LeaveController extends Controller
                 // Notifikasi ke approver pertama
                 $firstApprover = User::find($approvers->first());
                 if ($firstApprover) {
-                    $firstApprover->notify(new \App\Notifications\LeaveRequestSubmitted($leave));
+                    if ($penggantiId) {
+                        // Step 1 = pengganti (peran personal, tidak didelegasikan)
+                        $firstApprover->notify(new \App\Notifications\LeaveRequestSubmitted($leave));
+                    } else {
+                        // Step 1 = atasan: beritahu juga penerima delegasi aktifnya
+                        app(ApproverNotifier::class)->notifyApprover(
+                            $firstApprover,
+                            fn(?string $onBehalfOf) => (new \App\Notifications\LeaveRequestSubmitted($leave))->onBehalfOf($onBehalfOf),
+                            exceptUserId: $user->id,
+                        );
+                    }
                 }
 
                 // Kasus khusus: jika pengganti == atasan, maka step1 langsung auto-approve
@@ -281,7 +292,11 @@ class LeaveController extends Controller
                     // Kirim notifikasi ke atasan untuk step2
                     $atasan = User::find($atasanId);
                     if ($atasan) {
-                        $atasan->notify(new \App\Notifications\LeaveRequestSubmitted($leave));
+                        app(ApproverNotifier::class)->notifyApprover(
+                            $atasan,
+                            fn(?string $onBehalfOf) => (new \App\Notifications\LeaveRequestSubmitted($leave))->onBehalfOf($onBehalfOf),
+                            exceptUserId: $user->id,
+                        );
                     }
                 }
 
@@ -365,6 +380,12 @@ class LeaveController extends Controller
             'status' => 'approved',
         ]);
 
+        // Pelaku permintaan revisi (bisa penerima delegasi), diambil sebelum statusnya diubah
+        $revisionRequest = ApprovalHistory::where('leave_id', $leave->id)
+            ->where('step', $approval->step)
+            ->where('status', 'revision_requested')
+            ->first();
+
         // Update history status for the approver
         ApprovalHistory::where('leave_id', $leave->id)
             ->where('step', $approval->step)
@@ -380,9 +401,14 @@ class LeaveController extends Controller
             'catatan' => "Pemohon menyetujui revisi tanggal: {$approval->revised_start_date} s/d {$approval->revised_end_date}",
         ]);
 
-        // Kirim notifikasi ke approver
+        // Kirim notifikasi ke approver (dan ke penerima delegasi yang meminta revisi)
         $approver = User::find($approval->approver_id);
-        $approver->notify(new RevisionAccepted($leave, Auth::user()->name));;
+        $approver->notify(new RevisionAccepted($leave, Auth::user()->name));
+        $this->notifyRevisionActor(
+            $revisionRequest,
+            $approver,
+            fn(?string $onBehalfOf) => (new RevisionAccepted($leave, Auth::user()->name))->onBehalfOf($onBehalfOf)
+        );
 
         // Cek apakah ada approver berikutnya
         $nextApproval = $leave->approvals()->where('step', '>', $approval->step)->orderBy('step')->first();
@@ -391,7 +417,11 @@ class LeaveController extends Controller
             // Kirim notifikasi ke approver berikutnya
             $nextApprover = User::find($nextApproval->approver_id);
             if ($nextApprover) {
-                $nextApprover->notify(new LeaveRequestSubmitted($leave));
+                app(ApproverNotifier::class)->notifyApprover(
+                    $nextApprover,
+                    fn(?string $onBehalfOf) => (new LeaveRequestSubmitted($leave))->onBehalfOf($onBehalfOf),
+                    exceptUserId: $leave->user_id,
+                );
             }
         } else {
             // Final approve
@@ -433,6 +463,12 @@ class LeaveController extends Controller
             'status' => 'rejected',
         ]);
 
+        // Pelaku permintaan revisi (bisa penerima delegasi), diambil sebelum statusnya diubah
+        $revisionRequest = ApprovalHistory::where('leave_id', $leave->id)
+            ->where('step', $approval->step)
+            ->where('status', 'revision_requested')
+            ->first();
+
         // Update history status for the approver
         ApprovalHistory::where('leave_id', $leave->id)
             ->where('step', $approval->step)
@@ -448,9 +484,14 @@ class LeaveController extends Controller
             'catatan' => 'Pemohon menolak revisi tanggal dari ' . $approval->approver->name,
         ]);
 
-        // Kirim notifikasi ke approver
+        // Kirim notifikasi ke approver (dan ke penerima delegasi yang meminta revisi)
         $approver = User::find($approval->approver_id);
         $approver->notify(new RevisionRejected($leave, Auth::user()->name));
+        $this->notifyRevisionActor(
+            $revisionRequest,
+            $approver,
+            fn(?string $onBehalfOf) => (new RevisionRejected($leave, Auth::user()->name))->onBehalfOf($onBehalfOf)
+        );
 
         ActivityLogger::log(
             'leave.revision_rejected',
@@ -464,5 +505,19 @@ class LeaveController extends Controller
     private function finalApproveLeave($leave)
     {
         app(LeaveApprovalService::class)->finalApprove($leave);
+    }
+
+    /** Bila revisi diminta lewat delegasi, penerima delegasi (pelaku) juga diberi tahu, bertanda a.n. atasan. */
+    private function notifyRevisionActor(?ApprovalHistory $revisionRequest, User $approver, callable $make): void
+    {
+        if (! $revisionRequest || ! $revisionRequest->isDelegated()) {
+            return;
+        }
+
+        $actor = User::find($revisionRequest->approved_by);
+
+        if ($actor && (int) $actor->id !== (int) $approver->id) {
+            $actor->notify($make($approver->name));
+        }
     }
 }

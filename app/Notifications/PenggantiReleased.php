@@ -37,7 +37,7 @@ class PenggantiReleased extends Notification implements ShouldQueue
         return [
             'type'    => 'pengganti_released',
             'title'   => 'Tidak Lagi Menjadi Pengganti',
-            'message' => "Anda tidak lagi menjadi pengganti untuk cuti {$this->leave->user->name}. "
+            'message' => "Anda tidak lagi menjadi pengganti untuk izin/cuti {$this->leave->user->name}. "
                 . "Digantikan oleh {$this->newPenggantiName} atas keputusan {$this->atasanName}.",
             'data'    => ['leave_id' => $this->leave->id],
         ];

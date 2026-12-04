@@ -36,7 +36,7 @@ class AttendanceRequestApproved extends Notification implements ShouldQueue
         return [
             'type'    => 'attendance_request_approved',
             'title'   => 'Pengajuan Kehadiran Disetujui',
-            'message' => "Pengajuan {$this->attendanceRequest->type_label} Anda disetujui oleh {$this->approverName}.",
+            'message' => "Pengajuan {$this->attendanceRequest->type_label} anda disetujui oleh {$this->approverName}.",
             'data'    => ['attendance_request_id' => $this->attendanceRequest->id],
         ];
     }
@@ -47,8 +47,8 @@ class AttendanceRequestApproved extends Notification implements ShouldQueue
 
         return WhatsAppMessage::create(
             " KEHADIRAN DISETUJUI\n\n" .
-                "Halo " . ucwords($notifiable->name) . "*,\n" .
-                "Pengajuan penyesuaian kehadiran Anda disetujui oleh {$this->approverName}.\n\n" .
+                "Halo " . ucwords($notifiable->name) . ",\n" .
+                "Pengajuan penyesuaian kehadiran anda disetujui oleh {$this->approverName}.\n\n" .
                 " {$this->attendanceRequest->type_label}\n" .
                 "Tanggal: {$tanggal}\n\n"
         );

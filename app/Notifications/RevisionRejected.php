@@ -9,10 +9,11 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\SerializesModels;
+use App\Notifications\Concerns\MentionsOnBehalfOf;
 
 class RevisionRejected extends Notification implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, SerializesModels, MentionsOnBehalfOf;
 
     /** Maksimal percobaan kirim */
     public int $tries     = 3;
@@ -35,7 +36,7 @@ class RevisionRejected extends Notification implements ShouldQueue
         return [
             'type'    => 'revision_rejected',
             'title'   => 'Revisi Ditolak',
-            'message' => "{$this->employeeName} menolak revisi tanggal cuti Anda. Pengajuan dibatalkan.",
+            'message' => "{$this->employeeName} menolak revisi tanggal anda{$this->onBehalfOfSuffix()}. Pengajuan dibatalkan.",
             'data'    => ['leave_id' => $this->leave->id],
         ];
     }
@@ -45,6 +46,7 @@ class RevisionRejected extends Notification implements ShouldQueue
         return WhatsAppMessage::create(
             "REVISI TANGGAL DITOLAK\n\n" .
                 "Halo " . ucwords($notifiable->name) . ",\n" .
+                $this->onBehalfOfLine() .
                 "" . ucwords($this->employeeName) . " menolak usulan revisi tanggal izin/cuti anda.\n\n" .
                 "Pengajuan cuti dibatalkan.\n"
         );

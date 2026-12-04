@@ -52,7 +52,7 @@ class PenggantiChangedForRequester extends Notification implements ShouldQueue
         return WhatsAppMessage::create(
             "PENGGANTI CUTI ANDA DIGANTI\n\n" .
                 "Halo " . ucwords($notifiable->name) . ",\n" .
-                "Pengganti untuk izin/cuti Anda telah diganti oleh " . ucwords($this->atasanName) . ":\n\n" .
+                "Pengganti untuk izin/cuti anda telah diganti oleh " . ucwords($this->atasanName) . ":\n\n" .
                 "Periode: {$start} s/d {$end}\n" .
                 "Pengganti Sebelumnya: " . ucwords($this->oldPenggantiName) . "\n" .
                 "Pengganti Baru: " . ucwords($this->newPenggantiName) . "\n\n" .

@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use App\Services\ActivityLogger;
 use App\Services\ImageCompressionService;
 use App\Services\ApprovalAuthority;
+use App\Services\ApproverNotifier;
 
 class AttendanceRequestController extends Controller
 {
@@ -123,9 +124,13 @@ class AttendanceRequestController extends Controller
                     'status'      => AttendanceRequest::STATUS_PENDING,
                 ]);
 
-                $attendanceRequest->approver?->notify(
-                    new AttendanceRequestSubmitted($attendanceRequest)
-                );
+                if ($attendanceRequest->approver) {
+                    app(ApproverNotifier::class)->notifyApprover(
+                        $attendanceRequest->approver,
+                        fn(?string $onBehalfOf) => (new AttendanceRequestSubmitted($attendanceRequest))->onBehalfOf($onBehalfOf),
+                        exceptUserId: $user->id,
+                    );
+                }
 
                 ActivityLogger::log(
                     'attendance.submitted',

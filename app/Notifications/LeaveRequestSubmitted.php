@@ -10,10 +10,11 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\SerializesModels;
+use App\Notifications\Concerns\MentionsOnBehalfOf;
 
 class LeaveRequestSubmitted extends Notification implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, SerializesModels, MentionsOnBehalfOf;
 
     /** Maksimal percobaan kirim */
     public int $tries     = 3;
@@ -33,7 +34,7 @@ class LeaveRequestSubmitted extends Notification implements ShouldQueue
         return [
             'type'    => 'leave_request',
             'title'   => 'Pengajuan Baru',
-            'message' => "Pengajuan dari {$this->leave->user->name} membutuhkan persetujuan Anda.",
+            'message' => "Pengajuan izin/cuti dari {$this->leave->user->name} membutuhkan persetujuan anda{$this->onBehalfOfSuffix()}.",
             'data'    => ['leave_id' => $this->leave->id],
         ];
     }
@@ -51,13 +52,14 @@ class LeaveRequestSubmitted extends Notification implements ShouldQueue
         return WhatsAppMessage::create(
             "PENGAJUAN IZIN/CUTI BARU\n\n" .
                 "Halo " . ucwords($notifiable->name) . ",\n" .
-                "Ada pengajuan izin/cuti yang membutuhkan persetujuan Anda:\n\n" .
-                "Pemohon: " . ucwords($this->leave->user->name) . "\n" .
-                "Jenis Cuti: " . ($this->leave->leaveType->name ?? '-') . "\n" .
-                "Periode: {$start} s/d {$end}\n" .
-                "Durasi: {$this->leave->total_hari} hari kerja\n" .
+                $this->onBehalfOfLine() .
+                "Ada pengajuan izin/cuti yang membutuhkan persetujuan anda:\n\n" .
+                "Pemohon : " . ucwords($this->leave->user->name) . "\n" .
+                "Jenis Cuti : " . ($this->leave->leaveType->name ?? '-') . "\n" .
+                "Periode : {$start} s/d {$end}\n" .
+                "Durasi : {$this->leave->total_hari} hari kerja\n" .
                 $penggantiLine .
-                "Alasan: \"{$this->leave->alasan}\"\n\n" .
+                "Alasan : \"{$this->leave->alasan}\"\n\n" .
                 "Tinjau dan setujui di SIMIKA\n"
         );
     }

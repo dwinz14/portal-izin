@@ -165,4 +165,23 @@ class ApprovalAuthority
             ->orderBy('end_date')
             ->get();
     }
+
+    /**
+     * Penerima delegasi aktif milik seorang atasan (kosong bila tidak ada).
+     *
+     * @return Collection<int, User>
+     */
+    public function activeDelegatesOf(User|int $principal, ?Carbon $on = null): Collection
+    {
+        $id = $principal instanceof User ? $principal->id : $principal;
+
+        return ApprovalDelegation::query()
+            ->active($on)
+            ->where('delegator_id', $id)
+            ->with('delegate')
+            ->get()
+            ->pluck('delegate')
+            ->filter()
+            ->values();
+    }
 }

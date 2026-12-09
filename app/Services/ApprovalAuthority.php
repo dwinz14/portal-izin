@@ -122,9 +122,7 @@ class ApprovalAuthority
     /** Apakah role user ini boleh mendelegasikan approval (config/delegation.php). */
     public function canDelegate(User $user): bool
     {
-        $role = $user->role instanceof \BackedEnum ? $user->role->value : $user->role;
-
-        return in_array($role, config('delegation.delegator_roles', []), true);
+        return $user->hasAnyRole(config('delegation.delegator_roles', []));
     }
 
     /**

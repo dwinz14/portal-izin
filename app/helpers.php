@@ -4,11 +4,12 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\Approval;
 use App\Models\AttendanceRequest;
 use App\Models\Leave;
-use App\Services\ApprovalAuthority;
+use Illuminate\Support\Facades\Gate;
 
 if (!function_exists('getFilteredMenuItems')) {
     /**
-     * Get menu items filtered by user role (plus item "delegable" bagi penerima delegasi aktif)
+     * Get menu items filtered by access rules.
+     * Item ber-'can' mengikuti Gate yang sama dengan middleware route; item lain mengikuti 'roles'.
      *
      * @return array
      */
@@ -21,10 +22,11 @@ if (!function_exists('getFilteredMenuItems')) {
             return [];
         }
 
-        // Penerima delegasi aktif mendapat akses ke menu bertanda 'delegable'
-        $hasDelegation = app(ApprovalAuthority::class)->hasIncomingDelegation($user);
-        $canSee = fn(array $entry) => in_array($userRole, $entry['roles'])
-            || ($hasDelegation && ! empty($entry['delegable']));
+        // Satu aturan untuk menu DAN route
+        $gate = Gate::forUser($user);
+        $isVisible = fn(array $entry) => isset($entry['can'])
+            ? $gate->allows($entry['can'])
+            : in_array($userRole, $entry['roles'] ?? []);
 
         $menuConfig = config('menu.items', []);
         $filteredItems = [];
@@ -54,19 +56,14 @@ if (!function_exists('getFilteredMenuItems')) {
             ->count();
 
         foreach ($menuConfig as $item) {
-            $parentAllowed = in_array($userRole, $item['roles']);
+            $parentAllowed = $isVisible($item);
 
             if (isset($item['children'])) {
                 $filteredChildren = [];
-                $reachedViaDelegation = false;
 
                 foreach ($item['children'] as $child) {
-                    if (! $canSee($child)) {
+                    if (! $isVisible($child)) {
                         continue;
-                    }
-
-                    if (! in_array($userRole, $child['roles'])) {
-                        $reachedViaDelegation = true;
                     }
 
                     // Add badge count for children if exists
@@ -76,7 +73,10 @@ if (!function_exists('getFilteredMenuItems')) {
                     $filteredChildren[] = $child;
                 }
 
-                if ($filteredChildren !== [] && ($parentAllowed || $reachedViaDelegation)) {
+                // Induk tampil bila rolenya diizinkan, atau ada anak yang dibuka lewat Gate (mis. delegasi)
+                $openedByGate = collect($filteredChildren)->contains(fn($c) => isset($c['can']));
+
+                if ($filteredChildren !== [] && ($parentAllowed || $openedByGate)) {
                     // Aggregate badge count from children to parent
                     $totalBadgeCount = 0;
                     foreach ($filteredChildren as $child) {

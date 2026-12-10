@@ -14,6 +14,13 @@ class ApprovalDelegation extends Model
     public const STATUS_ENDED     = 'ended';
     public const STATUS_REVOKED   = 'revoked';
 
+    public const STATUSES = [
+        self::STATUS_ACTIVE,
+        self::STATUS_SCHEDULED,
+        self::STATUS_ENDED,
+        self::STATUS_REVOKED,
+    ];
+
     protected $fillable = [
         'delegator_id',
         'delegate_id',
@@ -70,6 +77,28 @@ class ApprovalDelegation extends Model
         });
     }
 
+    /** Filter berdasarkan status; selaras dengan status(). */
+    public function scopeOfStatus(Builder $query, string $status, ?Carbon $on = null): Builder
+    {
+        $date = ($on ?? Carbon::today())->toDateString();
+
+        return match ($status) {
+            self::STATUS_REVOKED   => $query->whereNotNull('revoked_at'),
+            self::STATUS_ACTIVE    => $query->whereNull('revoked_at')->where('start_date', '<=', $date)->where('end_date', '>=', $date),
+            self::STATUS_SCHEDULED => $query->whereNull('revoked_at')->where('start_date', '>', $date),
+            self::STATUS_ENDED     => $query->whereNull('revoked_at')->where('end_date', '<', $date),
+            default                => $query,
+        };
+    }
+
+    /** Delegasi yang periodenya beririsan dengan rentang [$from, $to] (batas kosong diabaikan). */
+    public function scopeOverlapping(Builder $query, ?string $from, ?string $to): Builder
+    {
+        return $query
+            ->when($from, fn(Builder $q) => $q->where('end_date', '>=', $from))
+            ->when($to, fn(Builder $q) => $q->where('start_date', '<=', $to));
+    }
+
     /** Teks singkat untuk pilihan atasan */
     public function approverNote(): string
     {
@@ -93,5 +122,31 @@ class ApprovalDelegation extends Model
         }
 
         return self::STATUS_ACTIVE;
+    }
+
+    public function daysLeft(?Carbon $on = null): ?int
+    {
+        $today = ($on ?? Carbon::today())->copy()->startOfDay();
+
+        return $this->status($today) === self::STATUS_ACTIVE
+            ? (int) $today->diffInDays($this->end_date) + 1
+            : null;
+    }
+
+    public function ineffectiveReason(): ?string
+    {
+        if (! $this->delegate || $this->delegate->trashed()) {
+            return 'Penerima sudah dihapus';
+        }
+
+        if (! $this->delegator || $this->delegator->trashed()) {
+            return 'Atasan sudah dihapus';
+        }
+
+        if (! $this->delegator->hasAnyRole(config('delegation.delegator_roles', []))) {
+            return 'Role atasan tidak lagi boleh mendelegasikan';
+        }
+
+        return null;
     }
 }

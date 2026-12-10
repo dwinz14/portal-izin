@@ -25,6 +25,7 @@ use App\Http\Controllers\UserActivityController;
 use App\Http\Controllers\LeaveReplacementController;
 use App\Http\Controllers\LeaveMonitoringController;
 use App\Http\Controllers\ApprovalDelegationController;
+use App\Http\Controllers\DelegationMonitoringController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -174,7 +175,9 @@ Route::middleware(['auth', 'role:hrd,super_admin'])->group(function () {
         Route::get('kehadiran/export', [AttendanceReportController::class, 'export'])->name('kehadiran.export');
         Route::get('monitoring', [LeaveMonitoringController::class, 'index'])->name('monitoring.index');
         Route::get('monitoring/{user}', [LeaveMonitoringController::class, 'show'])->name('monitoring.show');
+        Route::get('delegasi', [DelegationMonitoringController::class, 'index'])->name('delegations.index');
     });
+
     // database maintenance
     Route::prefix('database')->name('database.')->group(function () {
         Route::get('/', [DatabaseMaintenanceController::class, 'index'])->name('index');

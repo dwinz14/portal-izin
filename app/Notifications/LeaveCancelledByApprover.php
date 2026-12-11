@@ -42,12 +42,12 @@ class LeaveCancelledByApprover extends Notification implements ShouldQueue
 
         if ($this->isRequester()) {
             $title   = 'Izin/Cuti Anda Dibatalkan';
-            $message = "{$this->adjustmentActor()} membatalkan {$before['jenis_cuti']} Anda ({$period})."
+            $message = "{$this->adjustmentActor()} membatalkan {$before['jenis_cuti']} anda ({$period})."
                 . (($quota = $this->quotaSentence()) ? " {$quota}" : '');
         } else {
             $title   = 'Penugasan Pengganti Dibatalkan';
             $message = "{$this->adjustmentActor()} membatalkan izin/cuti {$this->adjustmentEmployee()} ({$period}). "
-                . 'Penugasan Anda sebagai pengganti pada periode ini tidak berlaku lagi.';
+                . 'Penugasan anda sebagai pengganti pada periode ini tidak berlaku lagi.';
         }
 
         return [
@@ -67,7 +67,7 @@ class LeaveCancelledByApprover extends Notification implements ShouldQueue
         if ($this->isRequester()) {
             $text = "IZIN/CUTI ANDA DIBATALKAN\n\n"
                 . "Halo {$name},\n"
-                . "Izin/cuti Anda telah dibatalkan oleh {$this->adjustmentActor()}:\n\n"
+                . "Izin/cuti anda telah dibatalkan oleh {$this->adjustmentActor()}:\n\n"
                 . "Jenis: {$before['jenis_cuti']}\n"
                 . "Periode: {$period} ({$before['total_hari']} hari kerja)\n"
                 . "Alasan: {$this->adjustment->alasan}\n";
@@ -79,7 +79,7 @@ class LeaveCancelledByApprover extends Notification implements ShouldQueue
             $text = "PENUGASAN PENGGANTI DIBATALKAN\n\n"
                 . "Halo {$name},\n"
                 . "Izin/cuti {$this->adjustmentEmployee()} telah dibatalkan oleh {$this->adjustmentActor()}, "
-                . "sehingga penugasan Anda sebagai pengganti pada periode berikut tidak berlaku lagi:\n\n"
+                . "sehingga penugasan anda sebagai pengganti pada periode berikut tidak berlaku lagi:\n\n"
                 . "Periode: {$period}\n";
         }
 

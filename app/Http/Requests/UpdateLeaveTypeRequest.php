@@ -3,9 +3,12 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Concerns\GuardsDayCountMode;
 
 class UpdateLeaveTypeRequest extends FormRequest
 {
+    use GuardsDayCountMode;
+
     public function authorize(): bool
     {
         return true;
@@ -23,6 +26,7 @@ class UpdateLeaveTypeRequest extends FormRequest
             'advance_notice_days' => ['required', 'integer', 'min:0', 'max:365'],
             'is_active' => ['boolean'],
             'is_annual_leave' => ['boolean'],
+            'counts_calendar_days' => ['boolean'],
         ];
     }
 

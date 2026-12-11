@@ -26,7 +26,7 @@ class LeaveRulesService
      * @param  User  $employee  Pemohon/pemilik cuti (menentukan pola hari kerja).
      * @param  Leave|null  $existing  Cuti yang SEDANG diubah tanggalnya (sudah final approved).
      *                                null = pengajuan baru.
-     * @return int  Total hari cuti pada rentang tersebut (sesuai pola hari kerja pemohon).
+     * @return int  Total hari cuti pada rentang tersebut (sesuai jenis cuti dan pola kerja pemohon).
      *
      * @throws LeaveRuleViolation
      */
@@ -41,7 +41,7 @@ class LeaveRulesService
         $employeeId = $employee->id;
         $excludeId  = $existing?->id;
 
-        $totalHari = LeaveHelper::calculateWorkingDays($start, $end, $employee->workSchedule());
+        $totalHari = LeaveHelper::calculateWorkingDays($start, $end, $leaveType->workScheduleFor($employee));
 
         // Tolak rentang tanpa hari kerja sama sekali
         // (seluruhnya akhir pekan / libur nasional / cuti bersama)

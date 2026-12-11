@@ -64,7 +64,8 @@ class MasterLeaveTypeController extends Controller
      */
     public function update(UpdateLeaveTypeRequest $request, LeaveType $leaveType)
     {
-        $oldNotice = (int) $leaveType->advance_notice_days;
+        $oldNotice   = (int) $leaveType->advance_notice_days;
+        $oldCalendar = (bool) $leaveType->counts_calendar_days;
 
         $leaveType->update($request->validated());
 
@@ -80,6 +81,22 @@ class MasterLeaveTypeController extends Controller
                     'jenis_cuti' => strtoupper($leaveType->name),
                     'dari'       => $oldNotice,
                     'ke'         => $newNotice,
+                ]
+            );
+        }
+
+        // Cara hitung hari menentukan pemotongan kuota, jadi perubahannya juga dicatat.
+        $newCalendar = (bool) $leaveType->counts_calendar_days;
+        if ($oldCalendar !== $newCalendar) {
+            ActivityLogger::log(
+                'admin.leave_type_day_count_changed',
+                'Mengubah cara hitung hari ' . strtoupper($leaveType->name)
+                    . ' dari ' . $this->dayCountLabel($oldCalendar) . ' menjadi ' . $this->dayCountLabel($newCalendar),
+                $leaveType,
+                [
+                    'jenis_cuti' => strtoupper($leaveType->name),
+                    'dari'       => $oldCalendar ? 'kalender' : 'kerja',
+                    'ke'         => $newCalendar ? 'kalender' : 'kerja',
                 ]
             );
         }
@@ -124,5 +141,10 @@ class MasterLeaveTypeController extends Controller
     private function noticeLabel(int $days): string
     {
         return $days > 0 ? "H-{$days}" : 'tanpa aturan';
+    }
+
+    private function dayCountLabel(bool $calendar): string
+    {
+        return $calendar ? 'semua hari kalender' : 'hari kerja';
     }
 }

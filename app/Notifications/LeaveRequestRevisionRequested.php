@@ -40,7 +40,7 @@ class LeaveRequestRevisionRequested extends Notification implements ShouldQueue
         return [
             'type'    => 'leave_revision_requested',
             'title'   => 'Revisi Tanggal Cuti',
-            'message' => "{$this->approverName} meminta revisi tanggal cuti Anda. Silakan tinjau.",
+            'message' => "{$this->approverName} meminta revisi tanggal. Silakan tinjau.",
             'data'    => ['leave_id' => $this->leave->id],
         ];
     }
@@ -56,10 +56,10 @@ class LeaveRequestRevisionRequested extends Notification implements ShouldQueue
         return WhatsAppMessage::create(
             "PERMINTAAN REVISI TANGGAL IZIN/CUTI\n\n" .
                 "Halo " . ucwords($notifiable->name) . ",\n" .
-                "{$this->approverName} mengusulkan perubahan tanggal izin/cuti Anda:" .
+                "{$this->approverName} mengusulkan perubahan tanggal izin/cuti anda:" .
                 "{$catatan}\n\n" .
-                "Tanggal Semula: {$oldStart} s/d {$oldEnd} ({$this->leave->total_hari} hari)\n" .
-                "Usulan Baru: {$newStart} s/d {$newEnd} ({$this->revisedDays} hari)\n\n" .
+                "Tanggal Semula : {$oldStart} s/d {$oldEnd} ({$this->leave->total_hari} hari)\n" .
+                "Usulan Baru : {$newStart} s/d {$newEnd} ({$this->revisedDays} hari)\n\n" .
                 "Harap konfirmasi TERIMA atau TOLAK usulan di SIMIKA:\n"
         );
     }

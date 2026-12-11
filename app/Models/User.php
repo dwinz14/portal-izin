@@ -66,6 +66,14 @@ class User extends Authenticatable
         ];
     }
 
+    /** Apakah role user termasuk salah satu dari $roles (mendukung atribut string maupun BackedEnum). */
+    public function hasAnyRole(array $roles): bool
+    {
+        $role = $this->role instanceof \BackedEnum ? $this->role->value : $this->role;
+
+        return in_array($role, $roles, true);
+    }
+
     public function replacementRequirement(): string
     {
         $role = $this->role instanceof \BackedEnum ? $this->role->value : $this->role;

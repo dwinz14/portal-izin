@@ -15,17 +15,17 @@ use App\Services\LeaveApprovalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Services\ActivityLogger;
+use App\Services\ActingContext;
+use App\Services\ApprovalAuthority;
 
 class ApprovalController extends Controller
 {
     public function index()
     {
-        $userId = Auth::id();
+        $incoming = app(ApprovalAuthority::class)->incomingDelegations(Auth::user());
 
-        // Subquery untuk mengecek apakah semua approval step sebelumnya sudah approved
         $approvals = Approval::with(['leave.user', 'leave.leaveType', 'leave.pengganti', 'leave.approvals', 'approver'])
-            ->where('approver_id', $userId)
-            ->where('status', 'pending')
+            ->pendingActionableBy(Auth::user())
             ->whereNotExists(function ($query) {
                 $query->select(\DB::raw(1))
                     ->from('approvals as a2')
@@ -35,20 +35,31 @@ class ApprovalController extends Controller
             })
             ->get();
 
-        return view('approvals.index', compact('approvals'));
+        return view('approvals.index', compact('approvals', 'incoming'));
     }
 
     public function history()
     {
+        $userId = Auth::id();
+
         $histories = ApprovalHistory::with([
+            'leave.user' => fn($q) => $q->withTrashed(),
             'leave.user.position',
             'leave.leaveType',
             'leave.approvals' => function ($query) {
                 $query->orderBy('step');
             },
-            'approver'
+            'leave.approvals.approver' => fn($q) => $q->withTrashed(),
+            // Hanya tindakan penerima delegasi, untuk keterangan di timeline
+            'leave.approvalHistories' => fn($q) => $q->whereNotNull('delegation_id')
+                ->with(['approver' => fn($a) => $a->withTrashed(), 'onBehalfOf']),
+            'approver' => fn($q) => $q->withTrashed(),
+            'onBehalfOf',
         ])
-            ->where('approved_by', Auth::id())
+            // Tindakan saya sendiri, atau tindakan penerima delegasi atas nama saya
+            ->where(function ($q) use ($userId) {
+                $q->where('approved_by', $userId)->orWhere('on_behalf_of_id', $userId);
+            })
             ->latest()
             ->paginate(10);
 
@@ -57,24 +68,27 @@ class ApprovalController extends Controller
 
     public function approve(Approval $approval, Request $request)
     {
-        $this->authorizeApproval($approval);
+        $context = $this->authorizeApproval($approval);
+        $actorLabel = $context->actorLabel(Auth::user());
 
         $approval->update(['status' => 'approved']);
 
         ApprovalHistory::create([
-            'leave_id'    => $approval->leave_id,
-            'approved_by' => Auth::id(),
-            'role'        => Auth::user()->role,
-            'step'        => $approval->step,
-            'status'      => 'approved',
-            'catatan'     => $request->input('catatan'),
+            'leave_id'        => $approval->leave_id,
+            'approved_by'     => Auth::id(),
+            'role'            => Auth::user()->role,
+            'step'            => $approval->step,
+            'status'          => 'approved',
+            'catatan'         => $request->input('catatan'),
+            'on_behalf_of_id' => $context->onBehalfOfId(),
+            'delegation_id'   => $context->delegationId(),
         ]);
 
         $leave = $approval->leave;
         $employee = $leave->user;
 
         // Beritahu pemohon bahwa step ini sudah disetujui
-        $employee->notify(new LeaveRequestApproved($leave, Auth::user()->name, $request->input('catatan')));
+        $employee->notify(new LeaveRequestApproved($leave, $actorLabel, $request->input('catatan')));
 
         // Cek apakah masih ada step approval berikutnya
         $nextApproval = $leave->approvals()
@@ -96,14 +110,15 @@ class ApprovalController extends Controller
         ActivityLogger::log(
             'approval.leave_approved',
             'Menyetujui cuti ' . ucwords($employee->name) .
-                ' — ' . ($leave->leaveType?->name ?? '') . ' (' . $leave->total_hari . ' hari)',
+                ' — ' . ($leave->leaveType?->name ?? '') . ' (' . $leave->total_hari . ' hari)' .
+                $context->descriptionSuffix(),
             $leave,
             [
                 'pemohon'    => $employee->name,
                 'jenis_cuti' => $leave->leaveType?->name,
                 'total_hari' => $leave->total_hari,
                 'step'       => $approval->step,
-            ]
+            ] + $context->logProperties()
         );
 
         return back()->with('success', 'Approval disetujui.');
@@ -111,7 +126,8 @@ class ApprovalController extends Controller
 
     public function requestRevision(Approval $approval, Request $request)
     {
-        $this->authorizeApproval($approval);
+        $context = $this->authorizeApproval($approval);
+        $actorLabel = $context->actorLabel(Auth::user());
 
         $request->validate([
             'revised_start_date' => 'required|date',
@@ -121,7 +137,7 @@ class ApprovalController extends Controller
         $revisedTotalHari = LeaveHelper::calculateWorkingDays(
             $request->revised_start_date,
             $request->revised_end_date,
-            $approval->leave->user->workSchedule()
+            $approval->leave->leaveType->workScheduleFor($approval->leave->user)
         );
 
         // Update approval dengan data revisi
@@ -139,18 +155,20 @@ class ApprovalController extends Controller
         ]);
 
         ApprovalHistory::create([
-            'leave_id'    => $approval->leave_id,
-            'approved_by' => Auth::id(),
-            'role'        => Auth::user()->role,
-            'step'        => $approval->step,
-            'status'      => 'revision_requested',
-            'catatan'     => "Revisi tanggal: {$request->revised_start_date} s/d {$request->revised_end_date} ({$revisedTotalHari} hari)",
+            'leave_id'        => $approval->leave_id,
+            'approved_by'     => Auth::id(),
+            'role'            => Auth::user()->role,
+            'step'            => $approval->step,
+            'status'          => 'revision_requested',
+            'catatan'         => "Revisi tanggal: {$request->revised_start_date} s/d {$request->revised_end_date} ({$revisedTotalHari} hari)",
+            'on_behalf_of_id' => $context->onBehalfOfId(),
+            'delegation_id'   => $context->delegationId(),
         ]);
 
         // Kirim notifikasi ke pemohon
         $approval->leave->user->notify(new LeaveRequestRevisionRequested(
             $approval->leave,
-            Auth::user()->name,
+            $actorLabel,
             $request->revised_start_date,
             $request->revised_end_date,
             $revisedTotalHari,
@@ -162,14 +180,15 @@ class ApprovalController extends Controller
             'Meminta revisi tanggal cuti ' . ucwords($approval->leave->user->name) .
                 ' — usulan ' . \Carbon\Carbon::parse($request->revised_start_date)->format('d/m/Y') .
                 ' s/d ' . \Carbon\Carbon::parse($request->revised_end_date)->format('d/m/Y') .
-                ' (' . $revisedTotalHari . ' hari)',
+                ' (' . $revisedTotalHari . ' hari)' .
+                $context->descriptionSuffix(),
             $approval->leave,
             [
                 'pemohon'       => $approval->leave->user->name,
                 'revised_start' => $request->revised_start_date,
                 'revised_end'   => $request->revised_end_date,
                 'revised_hari'  => $revisedTotalHari,
-            ]
+            ] + $context->logProperties()
         );
 
         return back()->with('success', 'Permintaan revisi tanggal telah dikirim ke pemohon.');
@@ -177,47 +196,54 @@ class ApprovalController extends Controller
 
     public function reject(Approval $approval, Request $request)
     {
-        $this->authorizeApproval($approval);
+        $context = $this->authorizeApproval($approval);
+        $actorLabel = $context->actorLabel(Auth::user());
 
         $approval->update(['status' => 'rejected']);
 
         $approval->leave->update(['status_final' => 'rejected']);
 
         ApprovalHistory::create([
-            'leave_id'    => $approval->leave_id,
-            'approved_by' => Auth::id(),
-            'role'        => Auth::user()->role,
-            'step'        => $approval->step,
-            'status'      => 'rejected',
-            'catatan'     => $request->input('catatan'),
+            'leave_id'        => $approval->leave_id,
+            'approved_by'     => Auth::id(),
+            'role'            => Auth::user()->role,
+            'step'            => $approval->step,
+            'status'          => 'rejected',
+            'catatan'         => $request->input('catatan'),
+            'on_behalf_of_id' => $context->onBehalfOfId(),
+            'delegation_id'   => $context->delegationId(),
         ]);
 
         // Kirim notifikasi ke pemohon cuti
-        $approval->leave->user->notify(new LeaveRequestRejected($approval->leave, Auth::user()->name, $request->input('catatan')));
+        $approval->leave->user->notify(new LeaveRequestRejected($approval->leave, $actorLabel, $request->input('catatan')));
 
         ActivityLogger::log(
             'approval.leave_rejected',
             'Menolak cuti ' . ucwords($approval->leave->user->name) .
-                ' — ' . ($approval->leave->leaveType?->name ?? ''),
+                ' — ' . ($approval->leave->leaveType?->name ?? '') .
+                $context->descriptionSuffix(),
             $approval->leave,
             [
                 'pemohon'    => $approval->leave->user->name,
                 'jenis_cuti' => $approval->leave->leaveType?->name,
                 'catatan'    => $request->input('catatan'),
-            ]
+            ] + $context->logProperties()
         );
 
         return back()->with('success', 'Approval ditolak.');
     }
 
     // proteksi supaya hanya approver terkait yang bisa bertindak & tidak lompat step
-    private function authorizeApproval(Approval $approval): void
+    private function authorizeApproval(Approval $approval): ActingContext
     {
-        abort_unless($approval->approver_id === Auth::id(), 403);
+        $context = app(ApprovalAuthority::class)->resolveForApproval(Auth::user(), $approval);
+        abort_if($context === null, 403);
 
         $prev = $approval->leave->approvals->where('step', '<', $approval->step);
         abort_unless($prev->every(fn($x) => $x->status === 'approved'), 403);
         abort_if($approval->status !== 'pending', 400);
+
+        return $context;
     }
 
     private function finalApprove($leave)

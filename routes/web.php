@@ -24,6 +24,8 @@ use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\UserActivityController;
 use App\Http\Controllers\LeaveReplacementController;
 use App\Http\Controllers\LeaveMonitoringController;
+use App\Http\Controllers\ApprovalDelegationController;
+use App\Http\Controllers\DelegationMonitoringController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -45,13 +47,17 @@ Route::middleware(['auth'])->group(function () {
             ->only(['index', 'create', 'store', 'destroy']); // tambah edit/update/destroy kalau perlu
         Route::patch('/{leave}/accept-revision', [LeaveController::class, 'acceptRevision'])->name('accept-revision');
         Route::patch('/{leave}/reject-revision', [LeaveController::class, 'rejectRevision'])->name('reject-revision');
-        // Ganti pengganti (oleh atasan, setelah cuti final approved)
-        Route::get('/pengganti/kelola', [LeaveReplacementController::class, 'index'])->name('replacement.index');
-        Route::get('/{leave}/pengganti/eligible', [LeaveReplacementController::class, 'eligiblePengganti'])->name('replacement.eligible');
-        Route::patch('/{leave}/replace-pengganti', [LeaveReplacementController::class, 'update'])->name('replace-pengganti');
-        // Batalkan / ubah tanggal cuti yang sudah final approved (oleh atasan; wajib ketik konfirmasi)
-        Route::delete('/{leave}/approver-cancel', [LeaveAdjustmentController::class, 'cancel'])->name('approver-cancel');
-        Route::patch('/{leave}/reschedule', [LeaveAdjustmentController::class, 'reschedule'])->name('reschedule');
+
+        // Kelola izin/cuti yang sudah final approved: hanya role approver (aksi tetap dijaga LeavePolicy)
+        Route::middleware('can:manage-approved-leave')->group(function () {
+            // Ganti pengganti (oleh atasan, setelah cuti final approved)
+            Route::get('/pengganti/kelola', [LeaveReplacementController::class, 'index'])->name('replacement.index');
+            Route::get('/{leave}/pengganti/eligible', [LeaveReplacementController::class, 'eligiblePengganti'])->name('replacement.eligible');
+            Route::patch('/{leave}/replace-pengganti', [LeaveReplacementController::class, 'update'])->name('replace-pengganti');
+            // Batalkan / ubah tanggal cuti yang sudah final approved (oleh atasan; wajib ketik konfirmasi)
+            Route::delete('/{leave}/approver-cancel', [LeaveAdjustmentController::class, 'cancel'])->name('approver-cancel');
+            Route::patch('/{leave}/reschedule', [LeaveAdjustmentController::class, 'reschedule'])->name('reschedule');
+        });
     });
 
     Route::get('cuti/{leave}/print', [LeavePrintController::class, 'print'])
@@ -74,12 +80,27 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::prefix('approval-kehadiran')->name('approval-kehadiran.')->group(function () {
-        Route::get('/', [AttendanceApprovalController::class, 'index'])->name('index');
-        Route::get('/history', [AttendanceApprovalController::class, 'history'])->name('history');
-        Route::get('/kelola', [AttendanceManagementController::class, 'index'])->name('manage');
+        Route::get('/', [AttendanceApprovalController::class, 'index'])
+            ->middleware('can:view-attendance-approvals')->name('index');
+        Route::get('/history', [AttendanceApprovalController::class, 'history'])
+            ->middleware('can:view-attendance-approval-history')->name('history');
+
+        // Kelola kehadiran yang sudah disetujui: hanya role approver (tidak didelegasikan)
+        Route::middleware('can:manage-approved-attendance')->group(function () {
+            Route::get('/kelola', [AttendanceManagementController::class, 'index'])->name('manage');
+            Route::delete('/{attendanceRequest}', [AttendanceManagementController::class, 'destroy'])->name('destroy');
+        });
+
+        // Aksi approve/reject dijaga ApprovalAuthority di controller (approver langsung atau penerima delegasi)
         Route::patch('/{attendanceRequest}/approve', [AttendanceApprovalController::class, 'approve'])->name('approve');
         Route::patch('/{attendanceRequest}/reject', [AttendanceApprovalController::class, 'reject'])->name('reject');
-        Route::delete('/{attendanceRequest}', [AttendanceManagementController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::prefix('delegasi')->name('delegation.')->group(function () {
+        Route::get('/', [ApprovalDelegationController::class, 'index'])->name('index');
+        Route::get('/buat', [ApprovalDelegationController::class, 'create'])->name('create');
+        Route::post('/', [ApprovalDelegationController::class, 'store'])->name('store');
+        Route::patch('/{delegation}/cabut', [ApprovalDelegationController::class, 'revoke'])->name('revoke');
     });
 
     // Routes untuk notifikasi
@@ -154,7 +175,9 @@ Route::middleware(['auth', 'role:hrd,super_admin'])->group(function () {
         Route::get('kehadiran/export', [AttendanceReportController::class, 'export'])->name('kehadiran.export');
         Route::get('monitoring', [LeaveMonitoringController::class, 'index'])->name('monitoring.index');
         Route::get('monitoring/{user}', [LeaveMonitoringController::class, 'show'])->name('monitoring.show');
+        Route::get('delegasi', [DelegationMonitoringController::class, 'index'])->name('delegations.index');
     });
+
     // database maintenance
     Route::prefix('database')->name('database.')->group(function () {
         Route::get('/', [DatabaseMaintenanceController::class, 'index'])->name('index');

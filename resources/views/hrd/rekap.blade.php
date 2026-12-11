@@ -226,6 +226,19 @@
                                     <div class="text-gray-600 dark:text-gray-400 whitespace-normal break-words">
                                         {{ Str::title(optional($leave->atasan())->name ?? '-') }}
                                     </div>
+                                    @php
+                                        $finalStep = optional($leave->finalApproval())->step;
+                                        $delegatedFinal = $leave->approvalHistories->first(
+                                            fn($h) => (int) $h->step === (int) $finalStep,
+                                        );
+                                    @endphp
+                                    @if ($delegatedFinal)
+                                        <div class="text-[11px] text-indigo-600 dark:text-indigo-300">
+                                            Diproses oleh
+                                            {{ Str::title(optional($delegatedFinal->approver)->name ?? '-') }}
+                                            (delegasi)
+                                        </div>
+                                    @endif
                                 </td>
                             </tr>
                         @empty

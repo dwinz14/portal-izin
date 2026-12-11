@@ -40,26 +40,28 @@ class RekapCutiExport implements
     {
         $q = Leave::query()
             ->with([
+                'user' => fn($uq) => $uq->withTrashed(),
                 'user.position',
                 'user.office',
-                'pengganti:id,name',
-                'approvalHistories.approver:id,name',
-                'approvals.approver:id,name',
+                'pengganti' => fn($pq) => $pq->withTrashed()->select('id', 'name'),
+                'approvalHistories.approver' => fn($aq) => $aq->withTrashed()->select('id', 'name'),
+                'approvals.approver' => fn($aq) => $aq->withTrashed()->select('id', 'name'),
                 'leaveType',
+                'approvalHistories.onBehalfOf:id,name',
             ]);
 
         // filter position (berdasarkan user->position di leave->user)
         if (!empty($this->filters['position_id'])) {
             $positionId = $this->filters['position_id'];
             $q->whereHas('user', function ($uq) use ($positionId) {
-                $uq->where('position_id', $positionId);
+                $uq->withTrashed()->where('position_id', $positionId);
             });
         }
         // filter kantor (berdasarkan user->office di leave->user)
         if (!empty($this->filters['office_id'])) {
             $officeId = $this->filters['office_id'];
             $q->whereHas('user', function ($uq) use ($officeId) {
-                $uq->where('office_id', $officeId);
+                $uq->withTrashed()->where('office_id', $officeId);
             });
         }
 
@@ -101,6 +103,13 @@ class RekapCutiExport implements
         $lastApproval = $leave->approvalHistories->sortByDesc('created_at')->first();
         $atasan       = $leave->atasan();
 
+        $finalStep = optional($leave->finalApproval())->step;
+        $delegated = $leave->approvalHistories
+            ->first(fn($h) => $h->isDelegated() && (int) $h->step === (int) $finalStep);
+        $delegasi = $delegated
+            ? ucwords(optional($delegated->approver)->name ?? '-') . ' a.n. ' . ucwords(optional($delegated->onBehalfOf)->name ?? '-')
+            : '-';
+
         return [
             $leave->user->nik ?? '-',
             ucwords($leave->user->name ?? '-'),
@@ -116,6 +125,7 @@ class RekapCutiExport implements
             ucwords(optional($atasan)->name ?? '-'),
             $lastApproval ? Carbon::parse($lastApproval->created_at) : null,
             $leave->alasan ?? '-',
+            $delegasi,
         ];
     }
 
@@ -139,6 +149,7 @@ class RekapCutiExport implements
             'Atasan (Approver)',
             'Waktu Approval Terakhir',
             'Alasan',
+            'Diproses Oleh (Delegasi)',
         ];
     }
 

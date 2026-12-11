@@ -37,7 +37,7 @@ class LeaveRequestApproved extends Notification implements ShouldQueue
         return [
             'type'    => 'leave_approved',
             'title'   => 'Cuti Disetujui',
-            'message' => "Pengajuan cuti Anda telah disetujui oleh {$this->approverName}.",
+            'message' => "Pengajuan izin/cuti anda telah disetujui oleh {$this->approverName}.",
             'data'    => ['leave_id' => $this->leave->id],
         ];
     }
@@ -51,7 +51,7 @@ class LeaveRequestApproved extends Notification implements ShouldQueue
         return WhatsAppMessage::create(
             "PENGAJUAN IZIN/CUTI DISETUJUI\n\n" .
                 "Halo " . ucwords($notifiable->name) . ",\n" .
-                "Pengajuan izin/cuti Anda disetujui oleh {$this->approverName}." .
+                "Pengajuan izin/cuti anda disetujui oleh {$this->approverName}." .
                 "{$catatan}\n\n" .
                 "Jenis: " . ($this->leave->leaveType->name ?? '-') . "\n" .
                 "{$start} s/d {$end}\n\n" .

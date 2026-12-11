@@ -74,6 +74,7 @@ return [
                 'approval-kehadiran.index*',
                 'cuti.replacement.index*',
                 'approval-kehadiran.manage*',
+                'delegation.*',
             ],
             'children' => [
                 [
@@ -90,24 +91,33 @@ return [
                     'name' => 'Kehadiran',
                     'route' => 'approval-kehadiran.index',
                     'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>',
-                    'roles' => ['direksi', 'hrd', 'kabag-pincab'],
                     'active_pattern' => 'approval-kehadiran.index*',
                     'badge_count' => 0,
                     'badge_tone' => 'danger',
+                    'can' => 'view-attendance-approvals',
                 ],
                 [
                     'name' => 'Kelola Izin/Cuti',
                     'route' => 'cuti.replacement.index',
                     'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 15v-1a4 4 0 00-4-4H8m0 0l3-3m-3 3l3 3m10 3v1a4 4 0 01-4 4h-4m0 0l3 3m-3-3l3-3" /></svg>',
-                    'roles' => ['direksi', 'hrd', 'kabag-pincab'],
                     'active_pattern' => 'cuti.replacement.index*',
+                    'can' => 'manage-approved-leave',
                 ],
                 [
                     'name' => 'Kelola Kehadiran',
                     'route' => 'approval-kehadiran.manage',
                     'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 15v-1a4 4 0 00-4-4H8m0 0l3-3m-3 3l3 3m10 3v1a4 4 0 01-4 4h-4m0 0l3 3m-3-3l3-3" /></svg>',
-                    'roles' => ['direksi', 'hrd', 'kabag-pincab'],
                     'active_pattern' => 'approval-kehadiran.manage*',
+                    'can' => 'manage-approved-attendance',
+                ],
+                [
+                    'name' => 'Delegasi',
+                    'route' => 'delegation.index',
+                    'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>',
+                    // Hanya menyembunyikan tautan. Gerbang sebenarnya: config/delegation.php (delegator_roles) + policy.
+                    // Bila role di sana ditambah, tambahkan juga di sini.
+                    'roles' => ['kabag-pincab'],
+                    'active_pattern' => 'delegation.*',
                 ],
             ],
         ],
@@ -138,8 +148,8 @@ return [
                     'name' => 'Persetujuan Kehadiran',
                     'route' => 'approval-kehadiran.history',
                     'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>',
-                    'roles' => ['direksi', 'hrd', 'kabag-pincab', 'kasie'],
                     'active_pattern' => 'approval-kehadiran.history*',
+                    'can' => 'view-attendance-approval-history',
                 ],
             ],
         ],
@@ -288,6 +298,15 @@ return [
             'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" /></svg>',
             'roles' => ['hrd', 'super_admin'],
             'active_pattern' => 'hrd.monitoring*',
+        ],
+
+        [
+            'type' => 'item',
+            'name' => 'Monitoring Delegasi',
+            'route' => 'hrd.delegations.index',
+            'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>',
+            'roles' => ['hrd', 'super_admin'],
+            'active_pattern' => 'hrd.delegations*',
         ],
 
         // -----------------------------------------------------------------

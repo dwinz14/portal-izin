@@ -32,7 +32,7 @@ class RekapKehadiranExport implements
 
     // Kolom terakhir — sesuaikan jika jumlah kolom berubah
     // A-O = 15 kolom
-    protected string $lastCol = 'O';
+    protected string $lastCol = 'P';
 
     public function __construct(array $filters = [])
     {
@@ -47,7 +47,13 @@ class RekapKehadiranExport implements
     public function query()
     {
         $q = AttendanceRequest::query()
-            ->with(['user.position', 'user.office', 'approver']);
+            ->with([
+                'user' => fn($uq) => $uq->withTrashed(),
+                'user.position',
+                'user.office',
+                'approver' => fn($aq) => $aq->withTrashed(),
+                'actedBy',
+            ]);
 
         if (! empty($this->filters['date_from'])) {
             $q->whereDate('date', '>=', $this->filters['date_from']);
@@ -63,11 +69,11 @@ class RekapKehadiranExport implements
         }
         if (! empty($this->filters['office_id'])) {
             $officeId = $this->filters['office_id'];
-            $q->whereHas('user', fn($uq) => $uq->where('office_id', $officeId));
+            $q->whereHas('user', fn($uq) => $uq->withTrashed()->where('office_id', $officeId));
         }
         if (! empty($this->filters['position_id'])) {
             $positionId = $this->filters['position_id'];
-            $q->whereHas('user', fn($uq) => $uq->where('position_id', $positionId));
+            $q->whereHas('user', fn($uq) => $uq->withTrashed()->where('position_id', $positionId));
         }
 
         return $q->orderBy('date', 'asc')->orderBy('created_at', 'asc');
@@ -91,6 +97,7 @@ class RekapKehadiranExport implements
             'Status',           // M
             'Tanggal Aksi',     // N
             'Catatan',          // O — update lastCol jika ini ditambahkan
+            'Diproses Oleh (Delegasi)', // P
         ];
     }
 
@@ -154,6 +161,9 @@ class RekapKehadiranExport implements
                 ? $approvedOrRejectedAt->format('d/m/Y H:i')
                 : '-',                                                   // N — Tanggal Aksi
             $row->approval_note ?? $row->rejection_reason ?? '-',        // O — Catatan
+            $row->isDelegated()
+                ? ucwords(strtolower($row->actedBy->name ?? '-')) . ' a.n. ' . ucwords(strtolower($row->approver->name ?? '-'))
+                : '-',                                                       // P — Diproses Oleh (Delegasi)
         ];
     }
 

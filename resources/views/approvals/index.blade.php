@@ -22,6 +22,8 @@
         </div>
     </x-slot>
 
+    @include('delegations._incoming-banner')
+
     <div
         class="space-y-4 bg-white dark:bg-slate-800 shadow-xl hover:shadow-xl/30 hover:-translate-y-1 transition-all duration-300 rounded-xl overflow-hidden">
         @forelse ($approvals as $approval)
@@ -46,6 +48,11 @@
                                 {{ strtoupper($approval->leave->user->name) }}</p>
                             <p class="text-xs text-gray-500 dark:text-gray-400">
                                 {{ strtoupper($approval->leave->user->position->nama_jabatan) }}</p>
+                            @if ((int) $approval->approver_id !== (int) Auth::id())
+                                <p class="mt-0.5 text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">
+                                    a.n. {{ strtoupper($approval->approver->name) }}
+                                </p>
+                            @endif
                         </div>
                         <div class="hidden md:block">
                             <p class="text-sm text-gray-800 dark:text-gray-200 truncate">
@@ -125,10 +132,10 @@
                                                 </svg>
                                                 <span class="font-semibold text-gray-900 dark:text-gray-100">
                                                     {{ \Carbon\Carbon::parse($approval->revised_start_date)->isoFormat('D MMMM
-                                                                                                                                                    YYYY') }}
+                                                                                                                                                                                                        YYYY') }}
                                                     <span class="text-gray-500 dark:text-gray-400 mx-2">—</span>
                                                     {{ \Carbon\Carbon::parse($approval->revised_end_date)->isoFormat('D MMMM
-                                                                                                                                                    YYYY') }}
+                                                                                                                                                                                                        YYYY') }}
                                                 </span>
                                                 <span
                                                     class="ml-2 px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs font-medium rounded-full">
@@ -163,10 +170,10 @@
                                         <span class="font-medium w-32 flex-shrink-0">Tanggal</span>
                                         <span class="flex-1">:
                                             {{ \Carbon\Carbon::parse($approval->leave->start_date)->isoFormat('dddd, D MMMM
-                                                                                                                                YYYY') }}
+                                                                                                                                                                            YYYY') }}
                                             <span class="text-gray-400 dark:text-gray-500">s/d</span>
                                             {{ \Carbon\Carbon::parse($approval->leave->end_date)->isoFormat('dddd, D MMMM
-                                                                                                                                YYYY') }}
+                                                                                                                                                                            YYYY') }}
                                         </span>
                                     </div>
                                     <div class="flex items-start">

@@ -44,12 +44,12 @@ class LeaveRescheduledByApprover extends Notification implements ShouldQueue
 
         if ($this->isRequester()) {
             $title   = 'Tanggal Izin/Cuti Anda Diubah';
-            $message = "{$this->adjustmentActor()} mengubah tanggal {$before['jenis_cuti']} Anda dari {$oldPeriod} menjadi {$newPeriod}."
+            $message = "{$this->adjustmentActor()} mengubah tanggal {$before['jenis_cuti']} anda dari {$oldPeriod} menjadi {$newPeriod}."
                 . (($quota = $this->quotaSentence()) ? " {$quota}" : '');
         } else {
             $title   = 'Periode Penugasan Pengganti Berubah';
             $message = "{$this->adjustmentActor()} mengubah tanggal izin/cuti {$this->adjustmentEmployee()} dari "
-                . "{$oldPeriod} menjadi {$newPeriod}. Periode penugasan Anda sebagai pengganti ikut berubah.";
+                . "{$oldPeriod} menjadi {$newPeriod}. Periode penugasan anda sebagai pengganti ikut berubah.";
         }
 
         return [
@@ -71,7 +71,7 @@ class LeaveRescheduledByApprover extends Notification implements ShouldQueue
         if ($this->isRequester()) {
             $text = "TANGGAL IZIN/CUTI ANDA DIUBAH\n\n"
                 . "Halo {$name},\n"
-                . "Tanggal izin/cuti Anda telah diubah oleh {$this->adjustmentActor()}:\n\n"
+                . "Tanggal izin/cuti anda telah diubah oleh {$this->adjustmentActor()}:\n\n"
                 . "Jenis: {$before['jenis_cuti']}\n"
                 . "Periode Sebelumnya: {$oldPeriod} ({$before['total_hari']} hari kerja)\n"
                 . "Periode Baru: {$newPeriod} ({$after['total_hari']} hari kerja)\n"
@@ -84,7 +84,7 @@ class LeaveRescheduledByApprover extends Notification implements ShouldQueue
             $text = "PERIODE PENUGASAN PENGGANTI BERUBAH\n\n"
                 . "Halo {$name},\n"
                 . "Tanggal izin/cuti {$this->adjustmentEmployee()} telah diubah oleh {$this->adjustmentActor()}, "
-                . "sehingga periode penugasan Anda sebagai pengganti ikut berubah:\n\n"
+                . "sehingga periode penugasan anda sebagai pengganti ikut berubah:\n\n"
                 . "Periode Sebelumnya: {$oldPeriod}\n"
                 . "Periode Baru: {$newPeriod}\n";
         }

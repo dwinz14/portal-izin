@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
+use App\Services\ApprovalAuthority;
 
 class AttendanceRequest extends Model
 {
@@ -51,6 +52,8 @@ class AttendanceRequest extends Model
         'rejected_at',
         'approval_note',
         'rejection_reason',
+        'acted_by_id',
+        'delegation_id',
     ];
 
     protected $casts = [
@@ -86,6 +89,45 @@ class AttendanceRequest extends Model
     public function approver(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(User::class, 'approver_id');
+    }
+
+    /** Pelaku sebenarnya (bisa penerima delegasi). withTrashed untuk riwayat. */
+    public function actedBy()
+    {
+        return $this->belongsTo(User::class, 'acted_by_id')->withTrashed();
+    }
+
+    public function delegation()
+    {
+        return $this->belongsTo(ApprovalDelegation::class, 'delegation_id');
+    }
+
+    public function isDelegated(): bool
+    {
+        return $this->delegation_id !== null;
+    }
+
+    public function scopePendingActionableBy(Builder $query, User $user): Builder
+    {
+        return $query->actionableBy($user)
+            ->where('attendance_requests.status', self::STATUS_PENDING)
+            ->whereHas('user');
+    }
+
+    public function scopeActionableBy(Builder $query, User $user): Builder
+    {
+        $delegated = app(ApprovalAuthority::class)->delegatedPrincipalIds($user);
+
+        return $query->where(function (Builder $q) use ($user, $delegated) {
+            $q->where('attendance_requests.approver_id', $user->id);
+
+            if ($delegated !== []) {
+                $q->orWhere(function (Builder $d) use ($user, $delegated) {
+                    $d->whereIn('attendance_requests.approver_id', $delegated)
+                        ->where('attendance_requests.user_id', '!=', $user->id);
+                });
+            }
+        });
     }
 
     /**

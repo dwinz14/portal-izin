@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Services\ActivityLogger;
 use App\Services\ImageCompressionService;
+use App\Services\ApprovalAuthority;
+use App\Services\ApproverNotifier;
 
 class AttendanceRequestController extends Controller
 {
@@ -19,7 +21,7 @@ class AttendanceRequestController extends Controller
 
     public function index()
     {
-        $attendanceRequests = AttendanceRequest::with('approver')
+        $attendanceRequests = AttendanceRequest::with(['approver', 'actedBy'])
             ->where('user_id', Auth::id())
             ->latest()
             ->paginate(10);
@@ -32,8 +34,9 @@ class AttendanceRequestController extends Controller
         $user = Auth::user();
         $approverList = $this->getApproverList($user);
         $typeLabels = AttendanceRequest::typeLabels();
+        $delegations = app(ApprovalAuthority::class)->activeDelegationsForMany($approverList->pluck('id'));
 
-        return view('attendance-requests.create', compact('approverList', 'typeLabels'));
+        return view('attendance-requests.create', compact('approverList', 'typeLabels', 'delegations'));
     }
 
     public function store(StoreAttendanceRequest $request)
@@ -121,9 +124,13 @@ class AttendanceRequestController extends Controller
                     'status'      => AttendanceRequest::STATUS_PENDING,
                 ]);
 
-                $attendanceRequest->approver?->notify(
-                    new AttendanceRequestSubmitted($attendanceRequest)
-                );
+                if ($attendanceRequest->approver) {
+                    app(ApproverNotifier::class)->notifyApprover(
+                        $attendanceRequest->approver,
+                        fn(?string $onBehalfOf) => (new AttendanceRequestSubmitted($attendanceRequest))->onBehalfOf($onBehalfOf),
+                        exceptUserId: $user->id,
+                    );
+                }
 
                 ActivityLogger::log(
                     'attendance.submitted',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Leave;
+use App\Services\ApprovalAuthority;
 
 class DashboardController extends Controller
 {
@@ -28,16 +29,28 @@ class DashboardController extends Controller
             ->get();
 
         $pendingLeaves = (clone $leaveQuery)
-            ->with(['leaveType:id,name', 'approvals.approver:id,name'])
+            ->with([
+                'leaveType:id,name',
+                'approvals.approver:id,name',
+                // Hanya tindakan penerima delegasi, untuk keterangan "a.n." di stepper
+                'approvalHistories' => fn($q) => $q->whereNotNull('delegation_id')
+                    ->with(['approver' => fn($a) => $a->withTrashed()->select('id', 'name'), 'onBehalfOf:id,name']),
+            ])
             ->where('status_final', 'pending')
             ->latest()
             ->limit(5)
             ->get();
 
+        // Atasan yang sedang mendelegasikan, untuk langkah yang masih menunggu
+        $delegations = app(ApprovalAuthority::class)->activeDelegationsForMany(
+            $pendingLeaves->flatMap(fn($leave) => $leave->approvals)->where('status', 'pending')->pluck('approver_id')
+        );
+
         return view('dashboard', compact(
             'totalLeaveApplications',
             'recentLeaves',
-            'pendingLeaves'
+            'pendingLeaves',
+            'delegations'
         ));
     }
 

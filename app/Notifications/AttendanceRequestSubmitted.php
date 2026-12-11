@@ -10,10 +10,11 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\SerializesModels;
+use App\Notifications\Concerns\MentionsOnBehalfOf;
 
 class AttendanceRequestSubmitted extends Notification implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, SerializesModels, MentionsOnBehalfOf;
 
     /** Maksimal percobaan kirim */
     public int $tries     = 3;
@@ -33,7 +34,7 @@ class AttendanceRequestSubmitted extends Notification implements ShouldQueue
         return [
             'type'    => 'attendance_request',
             'title'   => 'Pengajuan Kehadiran Baru',
-            'message' => "Pengajuan {$this->attendanceRequest->full_type_label} dari {$this->attendanceRequest->user->name} membutuhkan persetujuan Anda.",
+            'message' => "Pengajuan {$this->attendanceRequest->full_type_label} dari {$this->attendanceRequest->user->name} membutuhkan persetujuan anda{$this->onBehalfOfSuffix()}.",
             'data'    => ['attendance_request_id' => $this->attendanceRequest->id],
         ];
     }
@@ -55,13 +56,14 @@ class AttendanceRequestSubmitted extends Notification implements ShouldQueue
         return WhatsAppMessage::create(
             " PENGAJUAN KEHADIRAN BARU\n\n" .
                 "Halo " . ucwords($notifiable->name) . ",\n" .
-                "Ada pengajuan penyesuaian kehadiran dari staf Anda:\n\n" .
-                "Pemohon: " . ucwords($this->attendanceRequest->user->name) . "\n" .
-                "Jenis: {$this->attendanceRequest->full_type_label}\n" .
-                "Tanggal: {$tanggal}\n" .
+                $this->onBehalfOfLine() .
+                "Ada pengajuan penyesuaian kehadiran dari staff anda:\n\n" .
+                "Pemohon : " . ucwords($this->attendanceRequest->user->name) . "\n" .
+                "Jenis : {$this->attendanceRequest->full_type_label}\n" .
+                "Tanggal : {$tanggal}\n" .
                 "{$waktu}\n" .
-                "Alasan: \"{$this->attendanceRequest->reason}\"\n\n" .
-                "Setujui atau tolak di SIMIKA:\n"
+                "Alasan : \"{$this->attendanceRequest->reason}\"\n\n" .
+                "Setujui atau tolak di SIMIKA\n"
         );
     }
 }

@@ -41,8 +41,8 @@ class LeaveFinalApproved extends Notification implements ShouldQueue
     {
         return [
             'type'    => 'leave_final_approved',
-            'title'   => 'Cuti Disetujui Penuh',
-            'message' => 'Pengajuan cuti Anda telah disetujui oleh semua pihak dan kuota cuti telah dipotong.',
+            'title'   => 'Permohonan Disetujui Penuh',
+            'message' => 'Pengajuan izin/cuti anda telah disetujui oleh semua pihak dan kuota telah dipotong.',
             'data'    => ['leave_id' => $this->leave->id],
         ];
     }
@@ -68,7 +68,7 @@ class LeaveFinalApproved extends Notification implements ShouldQueue
         return WhatsAppMessage::create(
             "PENGAJUAN IZIN/CUTI DISETUJUI\n\n" .
                 "Halo " . ucwords($notifiable->name) . ",\n" .
-                "Semua pihak telah menyetujui pengajuan izin/cuti Anda.\n\n" .
+                "Semua pihak telah menyetujui pengajuan izin/cuti anda.\n\n" .
                 "Jenis: " . ($this->leave->leaveType->name ?? '-') . "\n" .
                 "{$start} s/d {$end}\n" .
                 "Durasi: {$this->leave->total_hari} hari kerja" .
@@ -85,7 +85,7 @@ class LeaveFinalApproved extends Notification implements ShouldQueue
         return WhatsAppMessage::create(
             "INFO: ANDA DITUNJUK SEBAGAI PENGGANTI\n\n" .
                 "Halo " . ucwords($notifiable->name) . "*,\n" .
-                "Anda ditunjuk sebagai pengganti " . ucwords($this->leave->user->name) . " yang akan cuti.\n\n" .
+                "Anda ditunjuk sebagai pengganti " . ucwords($this->leave->user->name) . " yang akan izin/cuti.\n\n" .
                 "Jenis Cuti: " . ($this->leave->leaveType->name ?? '-') . "\n" .
                 "{$start} s/d {$end}\n" .
                 "Durasi: {$this->leave->total_hari} hari kerja\n\n" .

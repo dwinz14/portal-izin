@@ -182,7 +182,7 @@ class LeaveAdjustmentService
      */
     private function lockAndAuthorize(Leave $leave, User $actor): Leave
     {
-        $locked = Leave::with(['user', 'leaveType', 'pengganti', 'approvals.approver', 'approvalHistories.approver'])
+        $locked = Leave::with(['user', 'leaveType', 'pengganti', 'approvals.approver', 'approvalHistories.approver', 'approvalHistories.onBehalfOf'])
             ->lockForUpdate()
             ->findOrFail($leave->id);
 
@@ -233,6 +233,7 @@ class LeaveAdjustmentService
 
             'histories' => $leave->approvalHistories->sortBy('id')->map(fn($h) => [
                 'by'      => $h->approver?->name,
+                'on_behalf_of' => $h->onBehalfOf?->name,
                 'role'    => $h->role,
                 'step'    => $h->step,
                 'status'  => $h->status,

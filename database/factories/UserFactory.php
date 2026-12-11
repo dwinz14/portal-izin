@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Office;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -29,7 +30,27 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            // Kolom wajib di tabel users (enum tanpa default)
+            'role' => 'staff',
+            'status' => 'approved',
         ];
+    }
+
+    public function role(string $role): static
+    {
+        return $this->state(fn(array $attributes) => ['role' => $role]);
+    }
+
+    public function kabagPincab(): static
+    {
+        return $this->role('kabag-pincab');
+    }
+
+    public function inOffice(Office|int $office): static
+    {
+        return $this->state(fn(array $attributes) => [
+            'office_id' => $office instanceof Office ? $office->id : $office,
+        ]);
     }
 
     /**
@@ -37,7 +58,7 @@ class UserFactory extends Factory
      */
     public function unverified(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn(array $attributes) => [
             'email_verified_at' => null,
         ]);
     }

@@ -1,14 +1,7 @@
 @php
+    // Visibilitas menu ditentukan SATU kali di getFilteredMenuItems() (role + delegasi aktif).
+    // Partial ini hanya merender; jangan memfilter role lagi di sini.
     $menuItems = getFilteredMenuItems();
-    $currentRole = auth()->user()?->role;
-
-    $isAllowed = static function (array $item) use ($currentRole): bool {
-        if (!isset($item['roles']) || empty($item['roles'])) {
-            return true;
-        }
-
-        return in_array($currentRole, $item['roles'], true);
-    };
 
     $positiveBadge = static function ($count): bool {
         return is_numeric($count) && (int) $count > 0;
@@ -18,16 +11,12 @@
 <nav aria-label="Navigasi utama" class="space-y-1">
     @foreach ($menuItems as $item)
         @php
-            if (!$isAllowed($item)) {
-                continue;
-            }
-
             $type = $item['type'] ?? (isset($item['children']) ? 'section' : 'item');
         @endphp
 
         @if ($type === 'section' && isset($item['children']))
             @php
-                $children = collect($item['children'])->filter($isAllowed)->values();
+                $children = collect($item['children'])->values();
 
                 if ($children->isEmpty()) {
                     continue;
@@ -56,8 +45,8 @@
                             aria-hidden="true">
                             {!! $item['icon'] !!}
                         </span>
-<span class="truncate">{{ $item['name'] }}</span>
-</span>
+                        <span class="truncate">{{ $item['name'] }}</span>
+                    </span>
 
                     @if (isset($item['badge_count']) && $item['badge_count'] > 0)
                         <span

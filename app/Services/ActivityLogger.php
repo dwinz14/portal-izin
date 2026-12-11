@@ -154,6 +154,8 @@ class ActivityLogger
             'approval.pengganti_changed'   => ['category' => 'approval',   'color' => 'amber'],
             'approval.attendance_approved' => ['category' => 'approval',   'color' => 'green'],
             'approval.attendance_rejected' => ['category' => 'approval',   'color' => 'red'],
+            'delegation.created' => ['category' => 'approval', 'color' => 'indigo'],
+            'delegation.revoked' => ['category' => 'approval', 'color' => 'amber'],
             'attendance.submitted'         => ['category' => 'attendance', 'color' => 'purple'],
             'attendance.cancelled'         => ['category' => 'attendance', 'color' => 'red'],
             'attendance.deleted_by_approver' => ['category' => 'attendance', 'color' => 'red'],
@@ -168,6 +170,7 @@ class ActivityLogger
             'leave.rescheduled_by_approver' => ['category' => 'leave', 'color' => 'amber'],
             'admin.position_schedule_changed' => ['category' => 'admin', 'color' => 'amber'],
             'admin.leave_type_notice_changed' => ['category' => 'admin', 'color' => 'amber'],
+            'admin.leave_type_day_count_changed' => ['category' => 'admin', 'color' => 'amber'],
             default                        => ['category' => 'other',      'color' => 'gray'],
         };
     }

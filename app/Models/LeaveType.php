@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Enums\WorkSchedule;
 use Carbon\Carbon;
 
 class LeaveType extends Model
@@ -16,6 +17,7 @@ class LeaveType extends Model
         'gender',
         'min_years',
         'advance_notice_days',
+        'counts_calendar_days',
         'is_active',
         'is_annual_leave',
     ];
@@ -24,6 +26,7 @@ class LeaveType extends Model
         'is_active' => 'boolean',
         'is_annual_leave' => 'boolean',
         'advance_notice_days' => 'integer',
+        'counts_calendar_days' => 'boolean',
     ];
 
     public function userLeaveBalances()
@@ -78,5 +81,10 @@ class LeaveType extends Model
 
         return $earliest !== null
             && Carbon::parse($startDate)->startOfDay()->lt($earliest);
+    }
+    // Pola penghitungan hari
+    public function workScheduleFor(User $employee): WorkSchedule
+    {
+        return $this->counts_calendar_days ? WorkSchedule::AllDays : $employee->workSchedule();
     }
 }

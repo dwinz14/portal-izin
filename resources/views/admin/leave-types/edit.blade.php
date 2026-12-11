@@ -85,6 +85,22 @@
                     </label>
                 </div>
 
+                <div>
+                    <label class="flex items-start space-x-3 cursor-pointer">
+                        <input type="hidden" name="counts_calendar_days" value="0">
+                        <input id="counts_calendar_days" name="counts_calendar_days" type="checkbox" value="1"
+                            class="mt-0.5 rounded dark:bg-gray-900 border-gray-300 dark:border-gray-700 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:focus:ring-offset-gray-800"
+                            {{ old('counts_calendar_days', $leaveType->counts_calendar_days) ? 'checked' : '' }}>
+                        <span class="text-sm text-gray-700 dark:text-gray-200">
+                            <span class="font-semibold">Hitung semua hari kalender</span>
+                            <span class="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                Akhir pekan, tanggal merah, dan cuti bersama ikut dihitung sebagai hari izin/cuti.
+                            </span>
+                        </span>
+                    </label>
+                    <x-input-error :messages="$errors->get('counts_calendar_days')" class="mt-2" />
+                </div>
+
                 <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
                     <label class="flex items-start space-x-3 cursor-pointer">
                         <input type="hidden" name="is_annual_leave" value="0">

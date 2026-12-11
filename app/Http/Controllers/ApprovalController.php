@@ -137,7 +137,7 @@ class ApprovalController extends Controller
         $revisedTotalHari = LeaveHelper::calculateWorkingDays(
             $request->revised_start_date,
             $request->revised_end_date,
-            $approval->leave->user->workSchedule()
+            $approval->leave->leaveType->workScheduleFor($approval->leave->user)
         );
 
         // Update approval dengan data revisi

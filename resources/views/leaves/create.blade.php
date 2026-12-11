@@ -55,6 +55,7 @@
                                 @foreach ($leaveTypes as $type)
                                     <option value="{{ $type->id }}"
                                         data-advance-notice-days="{{ (int) $type->advance_notice_days }}"
+                                        data-counts-calendar-days="{{ $type->counts_calendar_days ? 1 : 0 }}"
                                         @selected(old('leave_type_id') == $type->id)>
                                         {{ strtoupper($type->name) }}
                                         @if ($type->quota > 0 && isset($userLeaveBalances[$type->id]))
@@ -275,7 +276,7 @@
                                             <span
                                                 x-text="usesBusinessCalendar
         ? 'hari kerja efektif terpilih.'
-        : 'hari terpilih (pola kerja setiap hari, termasuk akhir pekan dan tanggal merah).'"></span>
+        : 'hari terpilih (dihitung semua hari kalender, termasuk akhir pekan dan tanggal merah).'"></span>
                                         </p>
                                     </div>
                                 </div>
@@ -562,7 +563,8 @@
                 noticeDays: 0,
                 showProof: false,
                 holidays: @json($holidayMap ?? []),
-                usesBusinessCalendar: @json($usesBusinessCalendar ?? true),
+                userUsesBusinessCalendar: @json($usesBusinessCalendar ?? true), // pola hari kerja pemohon (dari jabatan)
+                countsCalendarDays: false, // jenis cuti ini menghitung semua hari kalender
                 startDate: @json(old('start_date', '')),
                 endDate: @json(old('end_date', '')),
                 startOpen: false,
@@ -579,6 +581,10 @@
                     const end = new Date(_now);
                     end.setDate(end.getDate() + this.noticeDays - 1);
                     return toYMD(end);
+                },
+
+                get usesBusinessCalendar() {
+                    return this.userUsesBusinessCalendar && !this.countsCalendarDays;
                 },
 
                 get isMendadak() {
@@ -749,15 +755,20 @@
                     // Batas pengajuan normal (hari) dari master jenis cuti; 0 = tanpa aturan mendadak.
                     const days = parseInt(opt?.dataset.advanceNoticeDays ?? '0', 10);
                     this.noticeDays = Number.isFinite(days) && days > 0 ? days : 0;
+
+                    // Jenis cuti yang menghitung semua hari kalender (mis. cuti melahirkan)
+                    this.countsCalendarDays = opt?.dataset.countsCalendarDays === '1';
                 },
 
                 onLeaveTypeChange(selectEl) {
                     const wasSick = this.isSickLeave;
+                    const hadBusinessCalendar = this.usesBusinessCalendar;
 
                     this.applyLeaveTypeFlags(selectEl);
                     this.showForm = !!selectEl.value;
 
-                    if (wasSick !== this.isSickLeave) {
+                    // Tanggal lama bisa tidak valid lagi (mis. akhir pekan) bila aturan kalender berubah
+                    if (wasSick !== this.isSickLeave || hadBusinessCalendar !== this.usesBusinessCalendar) {
                         this.startDate = '';
                         this.endDate = '';
                     }

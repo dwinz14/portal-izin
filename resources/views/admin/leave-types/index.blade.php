@@ -72,6 +72,9 @@
                                 Batas Pengajuan</th>
                             <th
                                 class="px-4 py-3 text-left text-sm font-medium text-stone-500 dark:text-gray-300 uppercase tracking-wider">
+                                Hitungan Hari</th>
+                            <th
+                                class="px-4 py-3 text-left text-sm font-medium text-stone-500 dark:text-gray-300 uppercase tracking-wider">
                                 Status</th>
                             <th
                                 class="px-4 py-3 text-left text-sm font-medium text-stone-500 dark:text-gray-300 uppercase tracking-wider">
@@ -104,6 +107,15 @@
                                         H-{{ $leaveType->advance_notice_days }}
                                     @else
                                         <span class="text-gray-500 dark:text-gray-400">Tanpa aturan</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
+                                    @if ($leaveType->counts_calendar_days)
+                                        <span
+                                            class="inline-flex items-center px-2 py-0.5 text-xs font-medium text-indigo-800 dark:text-indigo-300">Semua
+                                            hari kalender</span>
+                                    @else
+                                        <span class="text-gray-500 dark:text-gray-400">Hari kerja</span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-sm">

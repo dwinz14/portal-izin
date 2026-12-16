@@ -17,4 +17,7 @@ return [
 
     // Kelola izin/cuti yang sudah disetujui (ganti pengganti, ubah tanggal, batalkan)
     'approved_leave_manage' => ['direksi', 'hrd', 'kabag-pincab'],
+
+    // Master Data User (index, create, edit, sync kuota, reset password individual)
+    'master_user_access' => ['super_admin', 'hrd'],
 ];

@@ -17,6 +17,79 @@ return [
         ],
 
         // -----------------------------------------------------------------
+        // Master Data
+        // -----------------------------------------------------------------
+        [
+            'type' => 'section',
+            'name' => 'Master Data',
+            'icon' => '<svg class="h-5 w-5 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 10-3 0m-9.75 0h9.75" />
+            </svg>',
+            'roles' => ['super_admin', 'hrd'],
+            'active_pattern' => [
+                'admin.users*',
+                'admin.offices*',
+                'admin.divisions*',
+                'admin.positions*',
+                'admin.leave-types*',
+                'admin.user-management*',
+            ],
+            'children' => [
+                [
+                    'name' => 'Master User',
+                    'route' => 'admin.users.index',
+                    'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>',
+                    'roles' => ['super_admin', 'hrd'],
+                    'active_pattern' => 'admin.users*',
+                ],
+                [
+                    'name' => 'Master Kantor',
+                    'route' => 'admin.offices.index',
+                    'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5h4v5" /></svg>',
+                    'roles' => ['super_admin'],
+                    'active_pattern' => 'admin.offices*',
+                ],
+                [
+                    'name' => 'Master Divisi',
+                    'route' => 'admin.divisions.index',
+                    'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5V4H2v16h5m10 0v-5H7v5m10 0H7M6 8h.01M10 8h.01M14 8h.01M18 8h.01" /></svg>',
+                    'roles' => ['super_admin'],
+                    'active_pattern' => 'admin.divisions*',
+                ],
+                [
+                    'name' => 'Master Jabatan',
+                    'route' => 'admin.positions.index',
+                    'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5V4H2v16h5m10 0v-5H7v5m10 0H7M6 8h.01M10 8h.01M14 8h.01M18 8h.01" /></svg>',
+                    'roles' => ['super_admin'],
+                    'active_pattern' => 'admin.positions*',
+                ],
+                [
+                    'name' => 'Master Jenis Cuti',
+                    'route' => 'admin.leave-types.index',
+                    'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>',
+                    'roles' => ['super_admin'],
+                    'active_pattern' => 'admin.leave-types*',
+                ],
+                [
+                    'name' => 'Manajemen User',
+                    'route' => 'admin.user-management.index',
+                    'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>',
+                    'roles' => ['super_admin'],
+                    'active_pattern' => 'admin.user-management*',
+                ],
+            ],
+        ],
+
+        [
+            'type' => 'item',
+            'name' => 'Aktivitas Pengguna',
+            'route' => 'admin.user-activity.index',
+            'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 012-2h2a2 2 0 012 2v6m-6 0H5a2 2 0 01-2-2V5a2 2 0 012-2h2a2 2 0 012 2v14m8 0h2a2 2 0 002-2v-7a2 2 0 00-2-2h-2a2 2 0 00-2 2v9" /></svg>',
+            'roles' => ['super_admin'],
+            'active_pattern' => 'admin.user-activity*',
+        ],
+
+        // -----------------------------------------------------------------
         // Pengajuan
         // -----------------------------------------------------------------
         [
@@ -152,79 +225,6 @@ return [
                     'can' => 'view-attendance-approval-history',
                 ],
             ],
-        ],
-
-        // -----------------------------------------------------------------
-        // Master Data
-        // -----------------------------------------------------------------
-        [
-            'type' => 'section',
-            'name' => 'Master Data',
-            'icon' => '<svg class="h-5 w-5 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 10-3 0m-9.75 0h9.75" />
-            </svg>',
-            'roles' => ['super_admin'],
-            'active_pattern' => [
-                'admin.users*',
-                'admin.offices*',
-                'admin.divisions*',
-                'admin.positions*',
-                'admin.leave-types*',
-                'admin.user-management*',
-            ],
-            'children' => [
-                [
-                    'name' => 'Master User',
-                    'route' => 'admin.users.index',
-                    'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>',
-                    'roles' => ['super_admin'],
-                    'active_pattern' => 'admin.users*',
-                ],
-                [
-                    'name' => 'Master Kantor',
-                    'route' => 'admin.offices.index',
-                    'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5h4v5" /></svg>',
-                    'roles' => ['super_admin'],
-                    'active_pattern' => 'admin.offices*',
-                ],
-                [
-                    'name' => 'Master Divisi',
-                    'route' => 'admin.divisions.index',
-                    'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5V4H2v16h5m10 0v-5H7v5m10 0H7M6 8h.01M10 8h.01M14 8h.01M18 8h.01" /></svg>',
-                    'roles' => ['super_admin'],
-                    'active_pattern' => 'admin.divisions*',
-                ],
-                [
-                    'name' => 'Master Jabatan',
-                    'route' => 'admin.positions.index',
-                    'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5V4H2v16h5m10 0v-5H7v5m10 0H7M6 8h.01M10 8h.01M14 8h.01M18 8h.01" /></svg>',
-                    'roles' => ['super_admin'],
-                    'active_pattern' => 'admin.positions*',
-                ],
-                [
-                    'name' => 'Master Jenis Cuti',
-                    'route' => 'admin.leave-types.index',
-                    'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>',
-                    'roles' => ['super_admin'],
-                    'active_pattern' => 'admin.leave-types*',
-                ],
-                [
-                    'name' => 'Manajemen User',
-                    'route' => 'admin.user-management.index',
-                    'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>',
-                    'roles' => ['super_admin'],
-                    'active_pattern' => 'admin.user-management*',
-                ],
-            ],
-        ],
-
-        [
-            'type' => 'item',
-            'name' => 'Aktivitas Pengguna',
-            'route' => 'admin.user-activity.index',
-            'icon' => '<svg class="h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 012-2h2a2 2 0 012 2v6m-6 0H5a2 2 0 01-2-2V5a2 2 0 012-2h2a2 2 0 012 2v14m8 0h2a2 2 0 002-2v-7a2 2 0 00-2-2h-2a2 2 0 00-2 2v9" /></svg>',
-            'roles' => ['super_admin'],
-            'active_pattern' => 'admin.user-activity*',
         ],
 
         // -----------------------------------------------------------------

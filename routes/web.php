@@ -143,17 +143,12 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('admin')->name('admin.')
         ->name('offices.insertFromExternal');
     Route::post('offices/insert-all-from-external', [MasterOfficeController::class, 'insertAllFromExternal'])
         ->name('offices.insertAllFromExternal');
-    // Sync kuota per-user
-    Route::post('users/{user}/sync-quota', [MasterUserController::class, 'syncQuota'])
-        ->name('users.syncQuota');
 
     Route::resource('divisions', DivisionController::class);
     Route::resource('positions', MasterPositionController::class);
     Route::resource('offices', MasterOfficeController::class);
     Route::resource('leave-types', MasterLeaveTypeController::class);
     Route::patch('leave-types/{leaveType}/toggle', [MasterLeaveTypeController::class, 'toggle'])->name('leave-types.toggle');
-    Route::resource('users', MasterUserController::class);
-    Route::post('users/{user}/reset-password', [MasterUserController::class, 'resetPassword'])->name('users.resetPassword');
     Route::post('/users/reset-passwords', [MasterUserController::class, 'resetAllPasswords'])
         ->name('users.resetAllPasswords');
     Route::delete('/destroy-all', [MasterUserController::class, 'destroyAll'])->name('users.destroyAll');
@@ -163,6 +158,14 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('admin')->name('admin.')
     Route::patch('user-activity/{id}/approve', [UserManagementController::class, 'approve'])->name('user-activity.approve');
     Route::patch('user-activity/{id}/reject',  [UserManagementController::class, 'reject'])->name('user-activity.reject');
     Route::get('user-management', [UserManagementController::class, 'index'])->name('user-management.index');
+});
+
+// Master Data User: bisa diakses super_admin DAN hrd (lihat config/access.php → master_user_access)
+Route::middleware(['auth', 'can:manage-master-users'])->prefix('admin')->name('admin.')->group(function () {
+    Route::post('users/{user}/sync-quota', [MasterUserController::class, 'syncQuota'])
+        ->name('users.syncQuota');
+    Route::resource('users', MasterUserController::class);
+    Route::post('users/{user}/reset-password', [MasterUserController::class, 'resetPassword'])->name('users.resetPassword');
 });
 
 // route rekap cuti

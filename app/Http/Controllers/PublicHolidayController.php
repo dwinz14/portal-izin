@@ -9,7 +9,6 @@ use App\Services\HolidayImportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -39,7 +38,7 @@ class PublicHolidayController extends Controller
         $summary = (object) [
             'national_count' => $nationalCount,
             'joint_count' => $jointLeaves->count(),
-            'joint_weekday_count' => $jointLeaves->filter(fn ($h) => $h->date->isWeekday())->count(),
+            'joint_weekday_count' => $jointLeaves->filter(fn($h) => $h->date->isWeekday())->count(),
         ];
 
         $years = PublicHoliday::selectRaw('DISTINCT year')->orderBy('year', 'desc')->pluck('year');
@@ -69,7 +68,7 @@ class PublicHolidayController extends Controller
         PublicHoliday::clearCacheForYear($holiday->year);
 
         return redirect()->route('hrd.holidays.index', ['year' => $holiday->year])
-            ->with('success', 'Hari libur "'.$holiday->name.'" berhasil disimpan.');
+            ->with('success', 'Hari libur "' . $holiday->name . '" berhasil disimpan.');
     }
 
     public function edit(PublicHoliday $publicHoliday)
@@ -91,7 +90,7 @@ class PublicHolidayController extends Controller
         PublicHoliday::clearCacheForYear($publicHoliday->year);
 
         return redirect()->route('hrd.holidays.index', ['year' => $publicHoliday->year])
-            ->with('success', 'Hari libur "'.$publicHoliday->name.'" berhasil diperbarui.');
+            ->with('success', 'Hari libur "' . $publicHoliday->name . '" berhasil diperbarui.');
     }
 
     public function destroy(PublicHoliday $publicHoliday)
@@ -104,7 +103,7 @@ class PublicHolidayController extends Controller
         PublicHoliday::clearCacheForYear($year);
 
         return redirect()->route('hrd.holidays.index', ['year' => $year])
-            ->with('success', 'Hari libur "'.$name.'" berhasil dihapus.');
+            ->with('success', 'Hari libur "' . $name . '" berhasil dihapus.');
     }
 
     /**
@@ -209,8 +208,8 @@ class PublicHolidayController extends Controller
         $message = "Import berhasil: {$imported} hari libur.";
 
         if (! empty($failed)) {
-            $message .= ' '.count($failed).' baris gagal: '.implode('; ', array_slice($failed, 0, 5))
-                .(count($failed) > 5 ? ' (dan '.(count($failed) - 5).' lainnya)' : '');
+            $message .= ' ' . count($failed) . ' baris gagal: ' . implode('; ', array_slice($failed, 0, 5))
+                . (count($failed) > 5 ? ' (dan ' . (count($failed) - 5) . ' lainnya)' : '');
         }
 
         return back()->with($failed ? 'error' : 'success', $message);
@@ -266,7 +265,7 @@ class PublicHolidayController extends Controller
         } catch (\DomainException $e) {
             return back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
-            return back()->with('error', 'Gagal membaca file: '.$e->getMessage());
+            return back()->with('error', 'Gagal membaca file: ' . $e->getMessage());
         }
 
         if (empty($rawRows)) {
@@ -274,9 +273,9 @@ class PublicHolidayController extends Controller
         }
 
         $entries = $this->importService->normalize($rawRows);
-        $entries = $this->withSourceDescription($entries, 'Import via Excel: '.$file->getClientOriginalName());
+        $entries = $this->withSourceDescription($entries, 'Import via Excel: ' . $file->getClientOriginalName());
 
-        $source = 'Excel — '.$file->getClientOriginalName();
+        $source = 'Excel — ' . $file->getClientOriginalName();
         $this->storePreview($entries, $source);
 
         return view('hrd.holidays.import-preview', [
@@ -297,30 +296,12 @@ class PublicHolidayController extends Controller
         ]);
 
         $year = (int) $request->year;
-        $url = config('services.holiday_api.url', 'https://api-hari-libur.vercel.app/api');
 
         try {
-            $response = Http::timeout(15)->get($url, ['year' => $year]);
-        } catch (\Throwable $e) {
-            return back()->with('error', 'Gagal terhubung ke API hari libur: '.$e->getMessage());
+            $rawRows = app('holiday')->fetch($year);
+        } catch (\App\Exceptions\HolidayProviderException $e) {
+            return back()->with('error', $e->getMessage());
         }
-
-        if ($response->failed()) {
-            return back()->with('error', 'API hari libur merespons dengan status '.$response->status().'. Coba lagi nanti.');
-        }
-
-        $payload = $response->json();
-        $items = $payload['data'] ?? $payload;
-
-        if (! is_array($items) || count($items) === 0) {
-            return back()->with('error', "Tidak ada data hari libur dari API untuk tahun {$year}.");
-        }
-
-        $rawRows = collect($items)->map(fn ($item) => [
-            'date' => $item['date'] ?? null,
-            'name' => trim((string) ($item['description'] ?? $item['name'] ?? '')),
-            'type' => null,
-        ])->all();
 
         $entries = $this->importService->normalize($rawRows);
         $entries = $this->withSourceDescription($entries, "Import via API — tahun {$year}");
@@ -369,7 +350,7 @@ class PublicHolidayController extends Controller
         $year = collect($entries)
             ->pluck('date')
             ->filter()
-            ->map(fn ($date) => Carbon::parse($date)->year)
+            ->map(fn($date) => Carbon::parse($date)->year)
             ->unique()
             ->sortDesc()
             ->first() ?? now()->year;

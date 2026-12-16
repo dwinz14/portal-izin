@@ -171,6 +171,12 @@ class ActivityLogger
             'admin.position_schedule_changed' => ['category' => 'admin', 'color' => 'amber'],
             'admin.leave_type_notice_changed' => ['category' => 'admin', 'color' => 'amber'],
             'admin.leave_type_day_count_changed' => ['category' => 'admin', 'color' => 'amber'],
+            'admin.user_created'              => ['category' => 'admin', 'color' => 'green'],
+            'admin.user_updated'              => ['category' => 'admin', 'color' => 'blue'],
+            'admin.user_deleted'              => ['category' => 'admin', 'color' => 'red'],
+            'admin.user_password_reset'       => ['category' => 'admin', 'color' => 'amber'],
+            'admin.user_passwords_reset_all'  => ['category' => 'admin', 'color' => 'amber'],
+            'admin.users_deleted_all'         => ['category' => 'admin', 'color' => 'red'],
             default                        => ['category' => 'other',      'color' => 'gray'],
         };
     }

@@ -7,8 +7,6 @@ use App\Models\Leave;
 use App\Models\Position;
 use App\Models\Office;
 use App\Models\LeaveType;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Validation\Rule;
 use App\Exports\RekapCutiExport;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -20,10 +18,6 @@ class RekapController extends Controller
         $offices = Office::all();
         $leaveTypes = LeaveType::all();
 
-        $positionId = $request->get('position_id');
-        $officeId = $request->get('office_id');
-        $leaveTypeId = $request->get('leave_type_id');
-
         // Validasi input
         $validated = $request->validate([
             'position_id' => 'nullable|exists:positions,id',
@@ -31,6 +25,9 @@ class RekapController extends Controller
             'leave_type_id' => 'nullable|exists:leave_types,id',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
+            'search' => 'nullable|string|max:100',
+            'status' => 'nullable|in:pending_pengganti,pending_atasan,approved,rejected',
+            'sort' => 'nullable|in:periode_desc,periode_asc,created_desc',
             'per_page' => 'nullable|integer|min:10|max:100'
         ]);
 
@@ -39,6 +36,9 @@ class RekapController extends Controller
         $leaveTypeId = $validated['leave_type_id'] ?? null;
         $startDate = $validated['start_date'] ?? null;
         $endDate = $validated['end_date'] ?? null;
+        $search = $validated['search'] ?? null;
+        $status = $validated['status'] ?? null;
+        $sort = $validated['sort'] ?? 'periode_desc';
         $perPage = $validated['per_page'] ?? 15;
 
         // Query optimized dengan select specific columns dan eager loading
@@ -57,7 +57,7 @@ class RekapController extends Controller
             'created_at'
         ])
             ->with([
-                'user' => fn($q) => $q->withTrashed()->select('id', 'name', 'position_id', 'office_id'),
+                'user' => fn($q) => $q->withTrashed()->select('id', 'name', 'nik', 'position_id', 'office_id'),
                 'user.position:id,nama_jabatan',
                 'user.office:id,nama_kantor',
                 'leaveType:id,name',
@@ -84,41 +84,61 @@ class RekapController extends Controller
             $query->where('leave_type_id', $leaveTypeId);
         }
 
-        if ($startDate && $endDate) {
-            $query->whereBetween('start_date', [$startDate, $endDate]);
+        if ($search) {
+            $query->whereHas('user', function ($q) use ($search) {
+                $q->withTrashed()->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('nik', 'like', "%{$search}%");
+                });
+            });
         }
 
+        match ($status) {
+            'pending_pengganti' => $query->pendingAtPengganti(),
+            'pending_atasan'    => $query->pendingAtAtasan(),
+            'approved', 'rejected' => $query->where('status_final', $status),
+            default => null,
+        };
+
+        $query->inDateRange($startDate, $endDate);
+
         $leaves = $query
-            ->orderBy('created_at', 'desc')
+            ->orderByRekapSort($sort)
             ->paginate($perPage)
             ->withQueryString();
 
-        return view('hrd.rekap', compact('leaves', 'positions', 'offices', 'leaveTypes', 'positionId', 'officeId', 'leaveTypeId', 'startDate', 'endDate', 'perPage'));
+        return view('hrd.rekap', compact(
+            'leaves',
+            'positions',
+            'offices',
+            'leaveTypes',
+            'positionId',
+            'officeId',
+            'leaveTypeId',
+            'startDate',
+            'endDate',
+            'perPage',
+            'search',
+            'status',
+            'sort'
+        ));
     }
 
     public function export(Request $request)
     {
-        // Validasi sederhana filter (optional)
-        $request->validate([
+        $validated = $request->validate([
             'position_id' => 'nullable|exists:positions,id',
             'office_id' => 'nullable|exists:offices,id',
             'leave_type_id' => 'nullable|exists:leave_types,id',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
-            'status_final' => 'nullable|in:pending,approved,rejected',
+            'search' => 'nullable|string|max:100',
+            'status' => 'nullable|in:pending_pengganti,pending_atasan,approved,rejected',
+            'sort' => 'nullable|in:periode_desc,periode_asc,created_desc',
         ]);
-
-        $filters = [
-            'position_id' => $request->get('position_id'),
-            'office_id' => $request->get('office_id'),
-            'leave_type_id' => $request->get('leave_type_id'),
-            'start_date' => $request->get('start_date'),
-            'end_date' => $request->get('end_date'),
-            'status_final' => $request->get('status_final'),
-        ];
 
         $filename = 'rekap_cuti_' . now()->format('Ymd_His') . '.xlsx';
 
-        return Excel::download(new RekapCutiExport($filters), $filename);
+        return Excel::download(new RekapCutiExport($validated), $filename);
     }
 }

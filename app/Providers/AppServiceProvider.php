@@ -11,6 +11,7 @@ use App\Observers\OfficeObserver;
 use App\Observers\PositionObserver;
 use App\Services\ApprovalAuthority;
 use App\Services\WhatsApp\WhatsAppManager;
+use App\Services\Holiday\HolidayProviderManager;
 use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\RateLimiter;
@@ -22,9 +23,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Daftarkan WhatsAppManager sebagai singleton dengan alias 'whatsapp'.
         // Singleton memastikan driver hanya diinisialisasi sekali per request.
         $this->app->singleton('whatsapp', fn() => new WhatsAppManager());
+        $this->app->singleton('holiday', fn() => new HolidayProviderManager());
     }
 
     public function boot(): void
@@ -85,6 +86,12 @@ class AppServiceProvider extends ServiceProvider
             'manage-approved-leave',
             fn(User $user) =>
             $user->hasAnyRole(config('access.approved_leave_manage', []))
+        );
+
+        Gate::define(
+            'manage-master-users',
+            fn(User $user) =>
+            $user->hasAnyRole(config('access.master_user_access', []))
         );
     }
 }

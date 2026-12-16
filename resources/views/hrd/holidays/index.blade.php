@@ -344,8 +344,7 @@
                 {{-- Tab API --}}
                 <div x-show="importTab === 'api'" x-cloak>
                     <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                        Tarik data hari libur nasional & cuti bersama langsung dari API publik
-                        (<code class="bg-gray-100 dark:bg-slate-700 px-1 rounded">api-hari-libur.vercel.app</code>).
+                        Tarik data hari libur nasional & cuti bersama langsung dari API publik,
                         Data tampil dalam daftar verifikasi sebelum diimport.
                     </p>
                     <form method="POST" action="{{ route('hrd.holidays.import.apiPreview') }}">

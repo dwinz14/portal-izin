@@ -29,7 +29,8 @@ class RekapCutiExport implements
     protected $filters;
 
     /**
-     * $filters: array dengan keys: position_id, start_date, end_date, leave_type_id, status_final
+     * $filters: array dengan keys: position_id, office_id, leave_type_id,
+     * start_date, end_date, search, status
      */
     public function __construct(array $filters = [])
     {
@@ -70,28 +71,29 @@ class RekapCutiExport implements
             $q->where('leave_type_id', $this->filters['leave_type_id']);
         }
 
-        // filter tanggal: ambil leave yang terjadi di range (start_date between)
-        if (!empty($this->filters['start_date']) && !empty($this->filters['end_date'])) {
-            $start = $this->filters['start_date'];
-            $end = $this->filters['end_date'];
-            // kita pilih semua leave yang `start_date` berada antara filter range
-            // dan juga mencakup leave yang overlap dengan range
-            $q->where(function ($sq) use ($start, $end) {
-                $sq->whereBetween('start_date', [$start, $end])
-                    ->orWhereBetween('end_date', [$start, $end])
-                    ->orWhere(function ($sq2) use ($start, $end) {
-                        $sq2->where('start_date', '<=', $start)
-                            ->where('end_date', '>=', $end);
-                    });
+        // filter tanggal: overlap dengan rentang filter (pakai scope terpusat di model Leave)
+        $q->inDateRange($this->filters['start_date'] ?? null, $this->filters['end_date'] ?? null);
+
+        // filter pencarian nama / NIK
+        if (!empty($this->filters['search'])) {
+            $search = $this->filters['search'];
+            $q->whereHas('user', function ($uq) use ($search) {
+                $uq->withTrashed()->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('nik', 'like', "%{$search}%");
+                });
             });
         }
 
-        // filter status_final (optional)
-        if (!empty($this->filters['status_final'])) {
-            $q->where('status_final', $this->filters['status_final']);
-        }
+        // filter status (termasuk breakdown pending: pengganti / atasan)
+        match ($this->filters['status'] ?? null) {
+            'pending_pengganti' => $q->pendingAtPengganti(),
+            'pending_atasan'    => $q->pendingAtAtasan(),
+            'approved', 'rejected' => $q->where('status_final', $this->filters['status']),
+            default => null,
+        };
 
-        return $q->orderBy('created_at', 'desc');
+        return $q->orderByRekapSort($this->filters['sort'] ?? 'periode_desc');
     }
 
     /**
@@ -110,6 +112,10 @@ class RekapCutiExport implements
             ? ucwords(optional($delegated->approver)->name ?? '-') . ' a.n. ' . ucwords(optional($delegated->onBehalfOf)->name ?? '-')
             : '-';
 
+        $statusLabel = $leave->status_final === 'pending'
+            ? 'PENDING (' . strtoupper($leave->pending_stage ?? '-') . ')'
+            : strtoupper($leave->status_final ?? 'pending');
+
         return [
             $leave->user->nik ?? '-',
             ucwords($leave->user->name ?? '-'),
@@ -121,7 +127,7 @@ class RekapCutiExport implements
             Carbon::parse($leave->end_date),
             $leave->total_hari,
             $leave->is_mendadak ? 'Ya' : 'Tidak',
-            strtoupper($leave->status_final ?? 'pending'),
+            $statusLabel,
             ucwords(optional($atasan)->name ?? '-'),
             $lastApproval ? Carbon::parse($lastApproval->created_at) : null,
             $leave->alasan ?? '-',

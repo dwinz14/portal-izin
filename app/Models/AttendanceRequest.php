@@ -139,6 +139,42 @@ class AttendanceRequest extends Model
             ->where('approver_id', $user->id);
     }
 
+    public function scopeFilterForReport(Builder $query, array $filters): Builder
+    {
+        return $query
+            ->when($filters['status'] ?? null, fn(Builder $q, $v) => $q->where('status', $v))
+            ->when($filters['type'] ?? null, fn(Builder $q, $v) => $q->where('type', $v))
+            ->when($filters['date_from'] ?? null, fn(Builder $q, $v) => $q->whereDate('date', '>=', $v))
+            ->when($filters['date_to'] ?? null, fn(Builder $q, $v) => $q->whereDate('date', '<=', $v))
+            ->when($filters['office_id'] ?? null, fn(Builder $q, $v) => $q->whereHas('user', fn($u) => $u->withTrashed()->where('office_id', $v)))
+            ->when($filters['position_id'] ?? null, fn(Builder $q, $v) => $q->whereHas('user', fn($u) => $u->withTrashed()->where('position_id', $v)))
+            ->when($filters['search'] ?? null, function (Builder $q, $search) {
+                $q->whereHas('user', function ($u) use ($search) {
+                    $u->withTrashed()->where(function ($sub) use ($search) {
+                        $sub->where('name', 'like', "%{$search}%")
+                            ->orWhere('nik', 'like', "%{$search}%");
+                    });
+                });
+            });
+    }
+
+    public function scopeOrderByReportSort(Builder $query, ?string $sort = 'date_desc'): Builder
+    {
+        return match ($sort) {
+            'date_asc' => $query
+                ->orderBy('date', 'asc')
+                ->orderBy('created_at', 'asc')
+                ->orderBy('id', 'asc'),
+            'created_desc' => $query
+                ->orderBy('created_at', 'desc')
+                ->orderBy('id', 'desc'),
+            default => $query
+                ->orderBy('date', 'desc')
+                ->orderBy('created_at', 'desc')
+                ->orderBy('id', 'desc'),
+        };
+    }
+
     public function getTypeLabelAttribute(): string
     {
         return self::typeLabels()[$this->type] ?? $this->type;

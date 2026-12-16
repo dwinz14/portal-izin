@@ -273,27 +273,37 @@ class QuotaController extends Controller
     public function generateAnnualBalances(Request $request)
     {
         $request->validate([
-            'year' => 'nullable|integer|min:2020|max:' . (now()->year + 1),
+            'year'         => 'nullable|integer|min:2020|max:' . (now()->year + 1),
+            'mode'         => 'nullable|in:auto,manual',
+            'manual_quota' => 'required_if:mode,manual|nullable|integer|min:0',
         ]);
 
-        $year   = $request->year ?: now()->year;
-        $result = app(\App\Services\LeaveQuotaService::class)->generateForAllUsers($year);
+        $year        = $request->year ?: now()->year;
+        $mode        = $request->input('mode', 'auto'); // default aman kalau field mode tidak terkirim
+        $manualQuota = $mode === 'manual' ? (int) $request->manual_quota : null;
 
-        $jointLeaveCount = \App\Models\PublicHoliday::countJointLeaveForYear($year);
+        $result = app(\App\Services\LeaveQuotaService::class)->generateForAllUsers($year, $manualQuota);
 
-        $message = "Generate kuota cuti tahun {$year} selesai: "
-            . "{$result['created']} dibuat, {$result['updated']} diperbarui, "
-            . "{$result['skipped']} dilewati.";
+        if ($manualQuota !== null) {
+            $message = "Generate kuota cuti tahun {$year} selesai (kuota manual: {$manualQuota} hari): "
+                . "{$result['created']} dibuat, {$result['updated']} diperbarui, {$result['skipped']} dilewati.";
+        } else {
+            $jointLeaveCount = \App\Models\PublicHoliday::countJointLeaveForYear($year);
+            $message = "Generate kuota cuti tahun {$year} selesai: "
+                . "{$result['created']} dibuat, {$result['updated']} diperbarui, {$result['skipped']} dilewati.";
 
-        if ($jointLeaveCount > 0) {
-            $message .= " Kuota cuti tahunan dikurangi {$jointLeaveCount} hari cuti bersama.";
+            if ($jointLeaveCount > 0) {
+                $message .= " Kuota cuti tahunan dikurangi {$jointLeaveCount} hari cuti bersama.";
+            }
         }
 
         ActivityLogger::log(
             'admin.quota_generated',
-            "Generate kuota cuti tahunan untuk tahun {$year}",
+            $manualQuota !== null
+                ? "Generate kuota cuti tahunan untuk tahun {$year} (manual: {$manualQuota} hari)"
+                : "Generate kuota cuti tahunan untuk tahun {$year}",
             null,
-            ['tahun' => $year]
+            ['tahun' => $year, 'mode' => $mode, 'manual_quota' => $manualQuota]
         );
 
         return back()->with('success', $message);

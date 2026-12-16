@@ -21,7 +21,7 @@ class LeaveQuotaService
      *   remaining (remaining = total_quota - used). Nilai used TIDAK disentuh.
      * - Skip super_admin, skip jenis cuti yang tidak sesuai gender/masa kerja.
      */
-    public function generateForUser(User $user, int $year): array
+    public function generateForUser(User $user, int $year, ?int $manualQuota = null): array
     {
         if ($user->role === 'super_admin') {
             return ['created' => 0, 'updated' => 0, 'skipped' => 0];
@@ -47,10 +47,14 @@ class LeaveQuotaService
                 continue;
             }
 
-            // Hitung kuota efektif (cuti tahunan dikurangi cuti bersama)
+            // Hitung kuota efektif untuk cuti tahunan:
+            // - manual: HRD input langsung angkanya (override, tidak dikurangi cuti bersama lagi)
+            // - otomatis: kuota dasar dikurangi jumlah cuti bersama tahun berjalan
             $quota = $leaveType->quota;
             if ($leaveType->is_annual_leave) {
-                $quota = max(0, $leaveType->quota - $jointLeaveCount);
+                $quota = $manualQuota !== null
+                    ? $manualQuota
+                    : max(0, $leaveType->quota - $jointLeaveCount);
             }
 
             $existing = UserLeaveBalance::where('user_id', $user->id)
@@ -88,18 +92,18 @@ class LeaveQuotaService
      * Generate atau sinkronkan kuota untuk semua user approved (batch).
      * Dipakai oleh HRD lewat QuotaController dan oleh Artisan command.
      */
-    public function generateForAllUsers(int $year): array
+    public function generateForAllUsers(int $year, ?int $manualQuota = null): array
     {
         $totalCreated = 0;
         $totalUpdated = 0;
         $totalSkipped = 0;
 
-        DB::transaction(function () use ($year, &$totalCreated, &$totalUpdated, &$totalSkipped) {
+        DB::transaction(function () use ($year, $manualQuota, &$totalCreated, &$totalUpdated, &$totalSkipped) {
             User::where('role', '!=', 'super_admin')
                 ->where('status', 'approved')
-                ->chunk(100, function ($users) use ($year, &$totalCreated, &$totalUpdated, &$totalSkipped) {
+                ->chunk(100, function ($users) use ($year, $manualQuota, &$totalCreated, &$totalUpdated, &$totalSkipped) {
                     foreach ($users as $user) {
-                        $result = $this->generateForUser($user, $year);
+                        $result = $this->generateForUser($user, $year, $manualQuota);
                         $totalCreated += $result['created'];
                         $totalUpdated += $result['updated'];
                         $totalSkipped += $result['skipped'];
@@ -107,10 +111,13 @@ class LeaveQuotaService
                 });
         });
 
-        $jointLeaveCount = PublicHoliday::countJointLeaveForYear($year);
+        $quotaInfo = $manualQuota !== null
+            ? "Kuota manual: {$manualQuota} hari."
+            : 'Cuti bersama: ' . PublicHoliday::countJointLeaveForYear($year) . ' hari.';
+
         Log::info("LeaveQuotaService: generate tahun {$year} selesai — "
             . "dibuat: {$totalCreated}, diperbarui: {$totalUpdated}, "
-            . "dilewati: {$totalSkipped}. Cuti bersama: {$jointLeaveCount} hari.");
+            . "dilewati: {$totalSkipped}. {$quotaInfo}");
 
         return [
             'created' => $totalCreated,

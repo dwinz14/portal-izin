@@ -120,6 +120,64 @@ class Leave extends Model
         return $this->hasMany(LeavePenggantiChange::class)->latest();
     }
 
+    public function scopeInDateRange(Builder $query, ?string $start, ?string $end): Builder
+    {
+        if ($start) {
+            $query->where('end_date', '>=', $start);
+        }
+        if ($end) {
+            $query->where('start_date', '<=', $end);
+        }
+
+        return $query;
+    }
+
+    public function isPendingAtPengganti(): bool
+    {
+        if (! $this->pengganti_id || $this->status_final !== 'pending') {
+            return false;
+        }
+
+        $step1 = $this->approvals->firstWhere('step', 1);
+
+        return $step1
+            && $step1->status === 'pending'
+            && (int) $step1->approver_id === (int) $this->pengganti_id;
+    }
+
+    public function getPendingStageAttribute(): ?string
+    {
+        if ($this->status_final !== 'pending') {
+            return null;
+        }
+
+        return $this->isPendingAtPengganti() ? 'pengganti' : 'atasan';
+    }
+
+    public function scopePendingAtPengganti(Builder $query): Builder
+    {
+        return $query->where('status_final', 'pending')
+            ->whereNotNull('pengganti_id')
+            ->whereHas('approvals', function (Builder $a) {
+                $a->where('step', 1)
+                    ->where('status', 'pending')
+                    ->whereColumn('approver_id', 'leaves.pengganti_id');
+            });
+    }
+
+    public function scopePendingAtAtasan(Builder $query): Builder
+    {
+        return $query->where('status_final', 'pending')
+            ->where(function (Builder $q) {
+                $q->whereNull('pengganti_id')
+                    ->orWhereDoesntHave('approvals', function (Builder $a) {
+                        $a->where('step', 1)
+                            ->where('status', 'pending')
+                            ->whereColumn('approver_id', 'leaves.pengganti_id');
+                    });
+            });
+    }
+
     protected static function booted(): void
     {
         static::deleted(function (self $model) {

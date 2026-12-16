@@ -28,7 +28,10 @@ class MasterUserController extends Controller
         $officeId   = $request->get('office_id');
 
         $users = User::with(['division', 'position', 'office'])
-            ->when($search, fn($q) => $q->where('name', 'like', "%{$search}%"))
+            ->when($search, fn($q) => $q->where(function ($sub) use ($search) {
+                $sub->where('name', 'like', "%{$search}%")
+                    ->orWhere('nik', 'like', "%{$search}%");
+            }))
             ->when($role, fn($q) => $q->where('role', $role))
             ->when($divisionId, fn($q) => $q->where('division_id', $divisionId))
             ->when($positionId, fn($q) => $q->where('position_id', $positionId))
@@ -98,6 +101,13 @@ class MasterUserController extends Controller
                 ->generateForUser($user, now()->year);
         }
 
+        ActivityLogger::log(
+            'admin.user_created',
+            "Menambahkan user baru: {$user->name} ({$user->nik}), role {$user->role}",
+            $user,
+            ['nik' => $user->nik, 'role' => $user->role]
+        );
+
         return redirect()->route('admin.users.index')
             ->with('success', 'User berhasil ditambahkan dengan password default.');
     }
@@ -165,6 +175,13 @@ class MasterUserController extends Controller
             }
         }
 
+        ActivityLogger::log(
+            'admin.user_updated',
+            "Memperbarui data user: {$user->name} ({$user->nik})",
+            $user,
+            ['nik' => $user->nik, 'role' => $user->role]
+        );
+
         return redirect()->route('admin.users.index')
             ->with('success', 'User berhasil diperbarui.'
                 . ($tanggalLama !== $tanggalBaru ? ' Kuota cuti otomatis disinkronkan.' : ''));
@@ -208,7 +225,15 @@ class MasterUserController extends Controller
 
     public function destroy(User $user)
     {
+        ActivityLogger::log(
+            'admin.user_deleted',
+            "Menghapus user: {$user->name} ({$user->nik})",
+            $user,
+            ['nik' => $user->nik, 'role' => $user->role]
+        );
+
         $user->delete();
+
         return redirect()->route('admin.users.index')->with('success', 'User berhasil dihapus.');
     }
 
@@ -220,6 +245,14 @@ class MasterUserController extends Controller
                 'password' => Hash::make($defaultPassword),
                 'must_change_password' => true
             ]);
+
+            ActivityLogger::log(
+                'admin.user_password_reset',
+                "Reset password user: {$user->name} ({$user->nik})",
+                $user,
+                ['nik' => $user->nik]
+            );
+
             return back()->with('success', "Password user berhasil direset ke default. User akan dipaksa mengganti password saat login berikutnya.");
         } catch (\Exception $e) {
             return back()->with('error', 'Terjadi kesalahan saat mereset password. Silakan coba lagi.');
@@ -236,6 +269,13 @@ class MasterUserController extends Controller
                     'must_change_password' => true
                 ]);
 
+            ActivityLogger::log(
+                'admin.user_passwords_reset_all',
+                "Reset password massal untuk {$updatedCount} user (semua non-super admin)",
+                null,
+                ['updated_count' => $updatedCount]
+            );
+
 
             return redirect()->route('admin.users.index')->with('success', "Berhasil mereset password {$updatedCount} user ke default. Semua user akan dipaksa mengganti password saat login berikutnya.");
         } catch (\Exception $e) {
@@ -248,6 +288,13 @@ class MasterUserController extends Controller
             DB::beginTransaction();
 
             $deletedCount = User::whereNotIn('role', ['super_admin'])->delete();
+
+            ActivityLogger::log(
+                'admin.users_deleted_all',
+                "Menghapus semua user non-super admin ({$deletedCount} user)",
+                null,
+                ['deleted_count' => $deletedCount]
+            );
 
             DB::commit();
 

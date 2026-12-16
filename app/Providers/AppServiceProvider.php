@@ -87,5 +87,11 @@ class AppServiceProvider extends ServiceProvider
             fn(User $user) =>
             $user->hasAnyRole(config('access.approved_leave_manage', []))
         );
+
+        Gate::define(
+            'manage-master-users',
+            fn(User $user) =>
+            $user->hasAnyRole(config('access.master_user_access', []))
+        );
     }
 }

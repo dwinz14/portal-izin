@@ -27,6 +27,7 @@ class RekapController extends Controller
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'search' => 'nullable|string|max:100',
             'status' => 'nullable|in:pending_pengganti,pending_atasan,approved,rejected',
+            'sort' => 'nullable|in:periode_desc,periode_asc,created_desc',
             'per_page' => 'nullable|integer|min:10|max:100'
         ]);
 
@@ -37,6 +38,7 @@ class RekapController extends Controller
         $endDate = $validated['end_date'] ?? null;
         $search = $validated['search'] ?? null;
         $status = $validated['status'] ?? null;
+        $sort = $validated['sort'] ?? 'periode_desc';
         $perPage = $validated['per_page'] ?? 15;
 
         // Query optimized dengan select specific columns dan eager loading
@@ -101,7 +103,7 @@ class RekapController extends Controller
         $query->inDateRange($startDate, $endDate);
 
         $leaves = $query
-            ->orderBy('created_at', 'desc')
+            ->orderByRekapSort($sort)
             ->paginate($perPage)
             ->withQueryString();
 
@@ -117,7 +119,8 @@ class RekapController extends Controller
             'endDate',
             'perPage',
             'search',
-            'status'
+            'status',
+            'sort'
         ));
     }
 
@@ -131,6 +134,7 @@ class RekapController extends Controller
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'search' => 'nullable|string|max:100',
             'status' => 'nullable|in:pending_pengganti,pending_atasan,approved,rejected',
+            'sort' => 'nullable|in:periode_desc,periode_asc,created_desc',
         ]);
 
         $filename = 'rekap_cuti_' . now()->format('Ymd_His') . '.xlsx';

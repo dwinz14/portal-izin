@@ -20,12 +20,17 @@ class AttendanceReportController extends Controller
             'date_to'     => ['nullable', 'date', 'after_or_equal:date_from'],
             'office_id'   => ['nullable', 'exists:offices,id'],
             'position_id' => ['nullable', 'exists:positions,id'],
+            'search'      => ['nullable', 'string', 'max:100'],
+            'sort'        => ['nullable', 'in:date_desc,date_asc,created_desc'],
+            'per_page'    => ['nullable', 'integer', 'min:10', 'max:100'],
         ]);
     }
 
     public function index(Request $request)
     {
         $filters = $this->validatedFilters($request);
+        $sort    = $filters['sort'] ?? 'date_desc';
+        $perPage = (int) ($filters['per_page'] ?? 15);
 
         $attendanceRequests = AttendanceRequest::with([
             'user' => fn($q) => $q->withTrashed(),
@@ -34,14 +39,9 @@ class AttendanceReportController extends Controller
             'approver' => fn($q) => $q->withTrashed(),
             'actedBy',
         ])
-            ->when($filters['status'] ?? null,      fn($q, $v) => $q->where('status', $v))
-            ->when($filters['type'] ?? null,        fn($q, $v) => $q->where('type', $v))
-            ->when($filters['date_from'] ?? null,   fn($q, $v) => $q->whereDate('date', '>=', $v))
-            ->when($filters['date_to'] ?? null,     fn($q, $v) => $q->whereDate('date', '<=', $v))
-            ->when($filters['office_id'] ?? null,   fn($q, $v) => $q->whereHas('user', fn($u) => $u->withTrashed()->where('office_id', $v)))
-            ->when($filters['position_id'] ?? null, fn($q, $v) => $q->whereHas('user', fn($u) => $u->withTrashed()->where('position_id', $v)))
-            ->latest('date')
-            ->paginate(15)
+            ->filterForReport($filters)
+            ->orderByReportSort($sort)
+            ->paginate($perPage)
             ->withQueryString();
 
         $typeLabels = AttendanceRequest::typeLabels();
@@ -54,6 +54,8 @@ class AttendanceReportController extends Controller
             'filters',
             'offices',
             'positions',
+            'sort',
+            'perPage',
         ));
     }
 

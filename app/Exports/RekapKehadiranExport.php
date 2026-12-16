@@ -46,37 +46,16 @@ class RekapKehadiranExport implements
 
     public function query()
     {
-        $q = AttendanceRequest::query()
+        return AttendanceRequest::query()
             ->with([
                 'user' => fn($uq) => $uq->withTrashed(),
                 'user.position',
                 'user.office',
                 'approver' => fn($aq) => $aq->withTrashed(),
                 'actedBy',
-            ]);
-
-        if (! empty($this->filters['date_from'])) {
-            $q->whereDate('date', '>=', $this->filters['date_from']);
-        }
-        if (! empty($this->filters['date_to'])) {
-            $q->whereDate('date', '<=', $this->filters['date_to']);
-        }
-        if (! empty($this->filters['type'])) {
-            $q->where('type', $this->filters['type']);
-        }
-        if (! empty($this->filters['status'])) {
-            $q->where('status', $this->filters['status']);
-        }
-        if (! empty($this->filters['office_id'])) {
-            $officeId = $this->filters['office_id'];
-            $q->whereHas('user', fn($uq) => $uq->withTrashed()->where('office_id', $officeId));
-        }
-        if (! empty($this->filters['position_id'])) {
-            $positionId = $this->filters['position_id'];
-            $q->whereHas('user', fn($uq) => $uq->withTrashed()->where('position_id', $positionId));
-        }
-
-        return $q->orderBy('date', 'asc')->orderBy('created_at', 'asc');
+            ])
+            ->filterForReport($this->filters)
+            ->orderByReportSort($this->filters['sort'] ?? 'date_desc');
     }
 
     public function headings(): array

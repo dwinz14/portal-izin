@@ -12,6 +12,13 @@
         ->count();
     $hasAnyFilter = !empty($search) || !empty($status) || !empty($startDate) || !empty($endDate) || $hasAdvancedFilter;
 
+    $sort = $sort ?? 'periode_desc';
+    $sortLabels = [
+        'periode_desc' => 'Periode Terbaru',
+        'periode_asc' => 'Periode Terlama',
+        'created_desc' => 'Pengajuan Terbaru',
+    ];
+
     $statusLabels = [
         'pending_pengganti' => 'Menunggu Pengganti',
         'pending_atasan' => 'Menunggu Atasan',
@@ -488,23 +495,39 @@
                             </a>
                         @else
                             <span class="text-xs text-slate-400 dark:text-slate-500 italic">
-                                Tidak ada filter aktif (menampilkan seluruh data terbaru).
+                                Tidak ada filter aktif ({{ strtolower($sortLabels[$sort] ?? 'periode terbaru') }}).
                             </span>
                         @endif
                     </div>
 
-                    {{-- Per Page Selector --}}
-                    <div
-                        class="flex items-center gap-1.5 self-start lg:self-auto bg-slate-100 dark:bg-slate-700/60 p-1 rounded-xl">
-                        <span class="text-xs text-slate-500 dark:text-slate-400 font-medium pl-2 pr-1">
-                            Baris:
-                        </span>
-                        @foreach ([15, 25, 50, 100] as $size)
-                            <a href="{{ route('hrd.rekap.index', array_merge(request()->query(), ['per_page' => $size, 'page' => 1])) }}"
-                                class="px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums transition {{ (int) $perPage === $size ? 'bg-white dark:bg-slate-800 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200' }}">
-                                {{ $size }}
-                            </a>
-                        @endforeach
+                    {{-- Sort & Per Page Selector --}}
+                    <div class="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+                        <div
+                            class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-700/60 pl-2.5 pr-1 py-1 rounded-xl">
+                            <label for="sort"
+                                class="text-xs text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
+                                Urutkan:
+                            </label>
+                            <select id="sort" name="sort" @change="$refs.filterForm.submit()"
+                                class="border-0 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg py-1 pl-2.5 pr-7 text-xs font-semibold shadow-xs focus:ring-2 focus:ring-primary-500 cursor-pointer">
+                                @foreach ($sortLabels as $sortVal => $sortLabel)
+                                    <option value="{{ $sortVal }}" @selected($sort === $sortVal)>{{ $sortLabel }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div
+                            class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-700/60 p-1 rounded-xl">
+                            <span class="text-xs text-slate-500 dark:text-slate-400 font-medium pl-2 pr-1">
+                                Baris:
+                            </span>
+                            @foreach ([15, 25, 50, 100] as $size)
+                                <a href="{{ route('hrd.rekap.index', array_merge(request()->query(), ['per_page' => $size, 'page' => 1])) }}"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums transition {{ (int) $perPage === $size ? 'bg-white dark:bg-slate-800 text-primary-600 dark:text-primary-400 shadow-xs' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200' }}">
+                                    {{ $size }}
+                                </a>
+                            @endforeach
+                        </div>
                     </div>
                 </div>
             </form>
@@ -573,7 +596,35 @@
                                 class="bg-slate-50/90 dark:bg-slate-900/50 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                                 <th scope="col" class="px-5 py-3.5">Karyawan</th>
                                 <th scope="col" class="px-4 py-3.5">Jenis &amp; Pengganti</th>
-                                <th scope="col" class="px-4 py-3.5">Periode</th>
+                                <th scope="col" class="px-4 py-3.5">
+                                    @php
+                                        $nextPeriodeSort = $sort === 'periode_desc' ? 'periode_asc' : 'periode_desc';
+                                    @endphp
+                                    <a href="{{ route('hrd.rekap.index', array_merge(request()->query(), ['sort' => $nextPeriodeSort, 'page' => 1])) }}"
+                                        class="inline-flex items-center gap-1 group hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+                                        title="{{ $sort === 'periode_desc' ? 'Diurutkan dari periode terbaru (klik untuk terlama)' : 'Klik untuk urutkan dari periode terbaru' }}">
+                                        <span>Periode</span>
+                                        @if ($sort === 'periode_desc')
+                                            <svg class="w-3.5 h-3.5 text-primary-600 dark:text-primary-400" fill="none"
+                                                stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                                    d="M19 9l-7 7-7-7" />
+                                            </svg>
+                                        @elseif ($sort === 'periode_asc')
+                                            <svg class="w-3.5 h-3.5 text-primary-600 dark:text-primary-400" fill="none"
+                                                stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                                    d="M5 15l7-7 7 7" />
+                                            </svg>
+                                        @else
+                                            <svg class="w-3.5 h-3.5 text-slate-400 opacity-60 group-hover:opacity-100" fill="none"
+                                                stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
+                                            </svg>
+                                        @endif
+                                    </a>
+                                </th>
                                 <th scope="col" class="px-4 py-3.5">Alasan</th>
                                 <th scope="col" class="px-4 py-3.5">Status</th>
                                 <th scope="col" class="px-4 py-3.5">Approver</th>

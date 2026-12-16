@@ -132,6 +132,26 @@ class Leave extends Model
         return $query;
     }
 
+    /** Urutan tabel & ekspor rekap HRD (default: periode cuti terbaru). */
+    public function scopeOrderByRekapSort(Builder $query, ?string $sort = 'periode_desc'): Builder
+    {
+        return match ($sort) {
+            'periode_asc' => $query
+                ->orderBy('start_date', 'asc')
+                ->orderBy('end_date', 'asc')
+                ->orderBy('created_at', 'asc')
+                ->orderBy('id', 'asc'),
+            'created_desc' => $query
+                ->orderBy('created_at', 'desc')
+                ->orderBy('id', 'desc'),
+            default => $query
+                ->orderBy('start_date', 'desc')
+                ->orderBy('end_date', 'desc')
+                ->orderBy('created_at', 'desc')
+                ->orderBy('id', 'desc'),
+        };
+    }
+
     public function isPendingAtPengganti(): bool
     {
         if (! $this->pengganti_id || $this->status_final !== 'pending') {

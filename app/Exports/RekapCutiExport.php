@@ -93,7 +93,7 @@ class RekapCutiExport implements
             default => null,
         };
 
-        return $q->orderBy('created_at', 'desc');
+        return $q->orderByRekapSort($this->filters['sort'] ?? 'periode_desc');
     }
 
     /**

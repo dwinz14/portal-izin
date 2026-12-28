@@ -8,6 +8,7 @@ use App\Models\Leave;
 use App\Models\LeaveType;
 use App\Models\UserLeaveBalance;
 use App\Models\User;
+use Carbon\Carbon;
 
 /**
  * Aturan jadwal cuti yang dipakai bersama oleh pengajuan baru dan perubahan tanggal
@@ -49,7 +50,7 @@ class LeaveRulesService
             throw new LeaveRuleViolation('Rentang tanggal yang dipilih tidak memiliki hari kerja (seluruhnya akhir pekan, libur nasional, atau cuti bersama).');
         }
 
-        $this->assertQuota($employeeId, $leaveType, $totalHari, $existing);
+        $this->assertQuota($employeeId, $leaveType, $totalHari, $existing, $start);
 
         // Tumpang tindih dengan cuti pemohon sendiri (pending maupun approved)
         if ($this->overlapChecker->hasOverlapLeave($employeeId, $start, $end, $excludeId)) {
@@ -84,7 +85,7 @@ class LeaveRulesService
      * Cuti yang diubah tanggalnya: hari lama sudah dipotong dari saldo, sehingga yang dicek
      * hanya SELISIH tambahan terhadap saldo pada tahun yang dulu dipotong (leaves.quota_year).
      */
-    private function assertQuota(int $employeeId, LeaveType $leaveType, int $totalHari, ?Leave $existing): void
+    private function assertQuota(int $employeeId, LeaveType $leaveType, int $totalHari, ?Leave $existing, string $start): void
     {
         if ($leaveType->quota <= 0) {
             return;
@@ -104,7 +105,7 @@ class LeaveRulesService
                 return;
             }
         } else {
-            $year   = now()->year;
+            $year   = Carbon::parse($start)->year;
             $needed = $totalHari;
         }
 

@@ -7,13 +7,22 @@
                     Manajemen Kuota Cuti
                 </h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                    Kelola dan pantau sisa kuota cuti seluruh karyawan — {{ now()->year }}
+                    Kelola dan pantau sisa kuota cuti seluruh karyawan — {{ $year }}
                 </p>
             </div>
             <form method="GET" action="{{ route('hrd.quota.index') }}" class="flex items-center gap-2">
-                @foreach (request()->except('leave_type_id') as $k => $v)
+                @foreach (request()->except(['leave_type_id', 'year']) as $k => $v)
                     <input type="hidden" name="{{ $k }}" value="{{ $v }}">
                 @endforeach
+                <label class="text-sm font-medium text-gray-600 dark:text-gray-300 whitespace-nowrap">Tahun:</label>
+                <select name="year" onchange="this.form.submit()"
+                    class="rounded-lg border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-gray-100 text-sm focus:border-primary-500 focus:ring-primary-500 pr-8">
+                    @foreach ($availableYears as $y)
+                        <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>
+                            {{ $y }}{{ $y === now()->year ? ' (tahun ini)' : '' }}
+                        </option>
+                    @endforeach
+                </select>
                 <label class="text-sm font-medium text-gray-600 dark:text-gray-300 whitespace-nowrap">Jenis
                     Cuti:</label>
                 <select name="leave_type_id" onchange="this.form.submit()"
@@ -222,6 +231,7 @@
                         @submit.prevent="submitBulk($event)">
                         @csrf
                         <input type="hidden" name="leave_type_id" value="{{ $leaveTypeId }}">
+                        <input type="hidden" name="year" value="{{ $year }}">
 
                         {{-- Hidden user_ids — diisi oleh Alpine saat submit --}}
                         <template x-for="id in selectedIds" :key="id">
@@ -351,6 +361,7 @@
                 <div class="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-4">
                     <form method="GET" action="{{ route('hrd.quota.index') }}">
                         <input type="hidden" name="leave_type_id" value="{{ $leaveTypeId }}">
+                        <input type="hidden" name="year" value="{{ $year }}">
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                             <div class="col-span-2 md:col-span-1">
                                 <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Cari
@@ -409,7 +420,7 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-2 mt-3 justify-end">
-                            <a href="{{ route('hrd.quota.index', ['leave_type_id' => $leaveTypeId]) }}"
+                            <a href="{{ route('hrd.quota.index', ['leave_type_id' => $leaveTypeId, 'year' => $year]) }}"
                                 class="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-slate-600 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors">
                                 Reset
                             </a>
@@ -519,7 +530,11 @@
                                         ];
                                         $avatarColor =
                                             $avatarColors[crc32($balance->user->name) % count($avatarColors)];
-                                        $actionUrl = route('hrd.quota.update', [$balance->user, $balance->leaveType]);
+                                        $actionUrl = route('hrd.quota.update', [
+                                            $balance->user,
+                                            $balance->leaveType,
+                                            'year' => $year,
+                                        ]);
                                         $userId = $balance->user->id;
                                         $userName = addslashes(Str::title($balance->user->name));
                                     @endphp
@@ -723,7 +738,7 @@
                                                 ? ' (tahun ini)'
                                                 : ($y === now()->year + 1
                                                     ? '
-                                                                                                                                                    (tahun depan)'
+                                                                                                                                                                                                (tahun depan)'
                                                     : '') }}
                                         </option>
                                     @endforeach

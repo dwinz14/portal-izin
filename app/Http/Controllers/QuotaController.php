@@ -26,16 +26,27 @@ class QuotaController extends Controller
         $leaveTypeId = $request->get('leave_type_id', $leaveTypes->first()?->id);
         $selectedLeaveType = LeaveType::find($leaveTypeId);
 
+        // Tahun yang sedang dilihat — default tahun berjalan
+        $year = (int) $request->get('year', now()->year);
+
+        // Daftar tahun yang tersedia untuk dipilih (dari data yang sudah pernah di-generate),
+        // ditambah tahun berjalan supaya selalu bisa dipilih walau belum ada datanya.
+        $availableYears = UserLeaveBalance::select('year')->distinct()->pluck('year')->map(fn($y) => (int) $y);
+        if (! $availableYears->contains(now()->year)) {
+            $availableYears->push(now()->year);
+        }
+        $availableYears = $availableYears->sortDesc()->values();
+
         $search = $request->get('search');
         $positionId = $request->get('position_id');
         $officeId = $request->get('office_id');
         $role = $request->get('role');
 
-        // Get user leave balances for selected leave type
+        // Get user leave balances for selected leave type & tahun
         $userLeaveBalances = UserLeaveBalance::with(['user.division', 'leaveType'])
             ->join('users', 'user_leave_balances.user_id', '=', 'users.id')
             ->where('leave_type_id', $leaveTypeId)
-            ->where('year', now()->year)
+            ->where('year', $year)
             ->where('users.role', '!=', 'super_admin')
             ->when($search, function ($q) use ($search) {
                 $q->where('users.name', 'like', "%{$search}%");
@@ -58,7 +69,7 @@ class QuotaController extends Controller
         $allUserBalances = UserLeaveBalance::with('user:id,name')
             ->join('users', 'user_leave_balances.user_id', '=', 'users.id')
             ->where('leave_type_id', $leaveTypeId)
-            ->where('year', now()->year)
+            ->where('year', $year)
             ->where('users.role', '!=', 'super_admin')
             ->when($search, function ($q) use ($search) {
                 $q->where('users.name', 'like', "%{$search}%");
@@ -80,8 +91,8 @@ class QuotaController extends Controller
         $autoGenerate = QuotaSetting::getValue('auto_generate_leave_balances', true);
         $defaultQuota = QuotaSetting::getValue('default_annual_leave_quota', 12);
 
-        // Info kuota cuti tahunan: 12 - jumlah cuti bersama tahun berjalan
-        $jointLeaveCount = PublicHoliday::countJointLeaveForYear(now()->year);
+        // Info kuota cuti tahunan: 12 - jumlah cuti bersama TAHUN YANG SEDANG DILIHAT
+        $jointLeaveCount = PublicHoliday::countJointLeaveForYear($year);
         $effectiveQuota = max(0, $defaultQuota - $jointLeaveCount);
 
         return view('hrd.quota', compact(
@@ -90,6 +101,8 @@ class QuotaController extends Controller
             'leaveTypes',
             'leaveTypeId',
             'selectedLeaveType',
+            'year',
+            'availableYears',
             'positions',
             'positionId',
             'offices',
@@ -172,11 +185,14 @@ class QuotaController extends Controller
     {
         $request->validate([
             'remaining' => 'required|integer|min:0',
+            'year'      => 'nullable|integer|min:2020|max:' . (now()->year + 1),
         ]);
+
+        $year = (int) ($request->year ?: now()->year);
 
         $balance = UserLeaveBalance::where('user_id', $user->id)
             ->where('leave_type_id', $leaveType->id)
-            ->where('year', now()->year)
+            ->where('year', $year)
             ->first();
 
         if ($balance) {
@@ -186,7 +202,7 @@ class QuotaController extends Controller
             ]);
         }
 
-        return back()->with('success', "Kuota cuti {$user->name} berhasil diperbarui.");
+        return back()->with('success', "Kuota cuti {$user->name} tahun {$year} berhasil diperbarui.");
     }
 
     public function bulkUpdate(Request $request)
@@ -197,13 +213,14 @@ class QuotaController extends Controller
             'value'          => 'required|integer|min:0',
             'user_ids'       => 'required|array|min:1',
             'user_ids.*'     => 'integer|exists:users,id',
+            'year'           => 'nullable|integer|min:2020|max:' . (now()->year + 1),
         ]);
 
         $leaveTypeId = $request->leave_type_id;
         $mode        = $request->mode;
         $value       = (int) $request->value;
         $userIds     = $request->user_ids;
-        $year        = now()->year;
+        $year        = (int) ($request->year ?: now()->year);
 
         $updated = 0;
 

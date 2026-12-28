@@ -7,6 +7,7 @@ use App\Models\Leave;
 use App\Models\UserLeaveBalance;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Carbon\Carbon;
 
 /**
  * Satu-satunya tempat yang memutasi saldo kuota (user_leave_balances) akibat cuti.
@@ -47,7 +48,7 @@ class LeaveBalanceService
             }
 
             $days = (int) $leave->total_hari;
-            $year = now()->year;
+            $year = Carbon::parse($leave->start_date)->year;
 
             $balance = UserLeaveBalance::where('user_id', $leave->user_id)
                 ->where('leave_type_id', $leave->leave_type_id)
